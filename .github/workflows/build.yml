@@ -64,7 +64,12 @@ jobs:
     needs: verify
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
+      - name: Skip without SONAR_TOKEN
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN is not set; SonarQube analysis skipped"
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # blame information for new-code detection
@@ -80,6 +85,5 @@ jobs:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
       - name: Analyze
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        if: env.SONAR_TOKEN != ''
         run: ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar

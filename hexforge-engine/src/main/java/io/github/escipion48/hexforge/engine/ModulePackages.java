@@ -42,6 +42,16 @@ public record ModulePackages(String basePackage, String module) {
         return root() + ".application.service";
     }
 
+    /** Package of a primary adapter kit: {@code infrastructure.adapter.in.<kitPackage>}. */
+    public String adapterIn(String kitPackage) {
+        return root() + ".infrastructure.adapter.in." + kitPackage;
+    }
+
+    /** Package of a secondary adapter kit: {@code infrastructure.adapter.out.<kitPackage>}. */
+    public String adapterOut(String kitPackage) {
+        return root() + ".infrastructure.adapter.out." + kitPackage;
+    }
+
     /** The project's shared types written by {@code init}. */
     public String common() {
         return basePackage + ".common";

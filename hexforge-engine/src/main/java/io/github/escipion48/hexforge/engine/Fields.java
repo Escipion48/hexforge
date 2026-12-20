@@ -8,17 +8,17 @@ import io.github.escipion48.hexforge.model.TypeRef;
 import java.util.Locale;
 
 /** Builds {@link FieldView}s: type text, checks and copies of a field. */
-final class Fields {
+public final class Fields {
 
     /** Whether the field is stored in a record or in a class (aggregate, entity). */
-    enum Holder {
+    public enum Holder {
         RECORD,
         CLASS
     }
 
     private Fields() {}
 
-    static FieldView view(FieldModel field, Imports imports, Holder holder) {
+    public static FieldView view(FieldModel field, Imports imports, Holder holder) {
         Constraints constraints = field.constraints();
         TypeRef type = field.type();
         boolean primitive =
@@ -66,12 +66,12 @@ final class Fields {
     }
 
     /** {@code createdAt} to {@code CREATED_AT}. */
-    static String constant(String camelCase) {
+    public static String constant(String camelCase) {
         return camelCase.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT);
     }
 
     /** A Java string literal with escapes. */
-    static String literal(String text) {
+    public static String literal(String text) {
         StringBuilder literal = new StringBuilder("\"");
         for (char c : text.toCharArray()) {
             switch (c) {

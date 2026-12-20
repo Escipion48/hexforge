@@ -1,10 +1,11 @@
-package io.github.escipion48.hexforge.engine;
+package io.github.escipion48.hexforge.kits;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.escipion48.hexforge.dsl.Loaded;
 import io.github.escipion48.hexforge.dsl.ModuleLoader;
 import io.github.escipion48.hexforge.dsl.ProjectSettingsLoader;
+import io.github.escipion48.hexforge.engine.Generator;
 import io.github.escipion48.hexforge.model.GeneratedFile;
 import io.github.escipion48.hexforge.model.ModuleModel;
 import io.github.escipion48.hexforge.model.ProjectSettings;
@@ -43,7 +44,7 @@ class GoldenTest {
                     new Case("notes", "notes", false),
                     new Case("users-lombok", "users", true));
 
-    private final CoreGenerator generator = new CoreGenerator();
+    private final Generator generator = Generator.withInstalledKits();
 
     @TestFactory
     Stream<DynamicContainer> shouldGenerateExactlyTheExpectedFilesWhenReferenceModuleIsGenerated()

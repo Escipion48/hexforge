@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /** State of one generation: the module, where its files go and the files produced so far. */
-final class GenerationContext {
+public final class GenerationContext {
 
     private final ModuleModel module;
     private final ProjectSettings settings;
@@ -49,24 +49,24 @@ final class GenerationContext {
         module.domainEvents().forEach(e -> declared.put(e.name(), DeclaredKind.DOMAIN_EVENT));
     }
 
-    ModuleModel module() {
+    public ModuleModel module() {
         return module;
     }
 
-    ProjectSettings settings() {
+    public ProjectSettings settings() {
         return settings;
     }
 
-    ModulePackages packages() {
+    public ModulePackages packages() {
         return packages;
     }
 
-    Imports imports(String packageName, String className) {
+    public Imports imports(String packageName, String className) {
         return new Imports(packages, packageName, className, declared);
     }
 
     /** Renders and writes a record (value object, event, command or query). */
-    void record(
+    public void record(
             String packageName,
             String name,
             List<String> annotations,
@@ -81,16 +81,40 @@ final class GenerationContext {
                 new RecordView(packageName, imports.withChecks(), null, annotations, name, views));
     }
 
-    /** Renders {@code template}, formats it and adds it to the plan. */
+    /** Renders a core template, formats it and adds the Java file to the plan. */
     String write(String packageName, String className, String template, Object view) {
+        return write(templates, Generator.CORE, packageName, className, template, view);
+    }
+
+    /**
+     * Renders {@code template} with {@code from} (a kit's own templates), formats the Java source
+     * and adds it to the plan.
+     *
+     * @param origin {@code core} or the kit id, for the report
+     * @return the path of the file
+     */
+    public String write(
+            Templates from,
+            String origin,
+            String packageName,
+            String className,
+            String template,
+            Object view) {
         String path = ModulePackages.sourcePath(packageName, className + ".java");
-        String source = formatter.format(path, templates.render(template, view));
-        files.add(new GeneratedFile(path, source, CoreGenerator.ORIGIN));
+        String source = formatter.format(path, from.render(template, view));
+        files.add(new GeneratedFile(path, source, origin));
         return path;
     }
 
+    /**
+     * Adds a non-Java file (e.g. a Liquibase changeset) at {@code path}, relative to the project.
+     */
+    public void resource(String origin, String path, String content) {
+        files.add(new GeneratedFile(path, content, origin));
+    }
+
     /** Records a place left for a human, listed in the generation report. */
-    void marker(String text) {
+    public void marker(String text) {
         markers.add(text);
     }
 

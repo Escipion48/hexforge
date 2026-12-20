@@ -1,4 +1,4 @@
-package io.github.escipion48.hexforge.engine;
+package io.github.escipion48.hexforge.kits;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

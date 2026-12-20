@@ -2,7 +2,6 @@ package io.github.escipion48.hexforge.cli;
 
 import io.github.escipion48.hexforge.cli.ModuleInputs.Settings;
 import io.github.escipion48.hexforge.dsl.Loaded;
-import io.github.escipion48.hexforge.engine.CoreGenerator;
 import io.github.escipion48.hexforge.model.GenerationPlan;
 import io.github.escipion48.hexforge.model.ModuleModel;
 import io.github.escipion48.hexforge.writer.CreateOnlyWriter;
@@ -41,7 +40,6 @@ final class GenerateCommand implements Callable<Integer> {
     @Option(names = "--skip-existing", description = "Write only the files that do not exist yet.")
     private boolean skipExisting;
 
-    private final CoreGenerator generator = new CoreGenerator();
     private final CreateOnlyWriter writer = new CreateOnlyWriter();
 
     @Override
@@ -75,7 +73,7 @@ final class GenerateCommand implements Callable<Integer> {
         if (module.value().isEmpty()) {
             return ExitCodes.VALIDATION_ERRORS;
         }
-        GenerationPlan plan = generator.generate(module.value().get(), settings);
+        GenerationPlan plan = inputs.generator().generate(module.value().get(), settings);
         WriteResult result = writer.write(projectRoot, plan, mode());
         return report(out, err, module.value().get(), plan, result, projectRoot);
     }

@@ -127,21 +127,7 @@ Service bodies by `crud` (what each needs is checked by `crud-shape`, DSL.md):
 
 ### Infrastructure
 
-Built by kits (KITS.md). For `rest` + `jpa`:
-
-| File | Content |
-|---|---|
-| `adapter/in/web/XController.java` | `@PrimaryAdapter @RestController`, one method per endpoint, `request.toCommand(...)`, `@AuthenticationPrincipal` when the command/query has `requester` |
-| `adapter/in/web/request/*Request.java` | records with Bean Validation and `toCommand(...)` |
-| `adapter/in/web/response/*Response.java` | records with `static from(...)` |
-| `adapter/in/web/<M>ExceptionHandler.java` | `@RestControllerAdvice(assignableTypes=...)`, `ProblemDetail` per exception |
-| `adapter/in/web/<M>AccessRules.java` | implements `ModuleAccessRules` from the `access` values |
-| `adapter/out/persistence/sql/XEntity.java` (+ child entities, embeddables) | JPA mapping, `XEntity(X)` and `toDomain()` |
-| `adapter/out/persistence/sql/SpringDataXRepository.java` | Spring Data interface with finders |
-| `adapter/out/persistence/sql/XJPARepository.java` | `@SecondaryAdapter @Repository`, implements the port, optimistic locking: the aggregate carries its version, saving an existing one forces an increment (`LockModeType.OPTIMISTIC_FORCE_INCREMENT`), a stale version fails with `OptimisticLockingFailureException`, which the exception handler maps to `409 Conflict` |
-| `resources/db/changelog/modules/<m>/001-create-<table>.yaml` | Liquibase changeset |
-
-Mapping limits: scalars, enums, single-field value objects, records of scalars (`@Embeddable`) and `List/Set` of module entities are generated. Anything else gets a `// hexforge: map manually` marker and is listed in the generation report.
+Built by kits. The exact files, keys and mappings of `rest` and `jpa` are specified in [KITS.md](KITS.md).
 
 ### Tests (mirror packages under `src/test`)
 

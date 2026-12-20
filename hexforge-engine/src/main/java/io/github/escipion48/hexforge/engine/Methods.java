@@ -5,11 +5,11 @@ import io.github.escipion48.hexforge.model.MethodModel;
 import java.util.List;
 
 /** Builds {@link MethodView}s from behaviours and domain service methods. */
-final class Methods {
+public final class Methods {
 
     private Methods() {}
 
-    static MethodView view(MethodModel method, Imports imports) {
+    public static MethodView view(MethodModel method, Imports imports) {
         String returnType = method.returnType().map(imports::type).orElse("void");
         List<String> parameters =
                 method.parameters().stream()

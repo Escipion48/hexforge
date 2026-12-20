@@ -35,6 +35,10 @@
             <artifactId>hexforge-writer</artifactId>
         </dependency>
         <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>hexforge-kits</artifactId>
+        </dependency>
+        <dependency>
             <!-- the schema validator logs through SLF4J; the CLI reports through diagnostics -->
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-nop</artifactId>

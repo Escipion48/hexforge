@@ -59,7 +59,7 @@
 
         <!-- SonarQube Cloud (analysis runs in CI, see .github/workflows/build.yml) -->
         <sonar.organization>escipion48</sonar.organization>
-        <sonar.projectKey>Escipion48_hexforge</sonar.projectKey>
+        <sonar.projectKey>Escipion48_hexforge2</sonar.projectKey>
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <!-- one aggregated report, so classes used across modules count as covered -->
         <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/hexforge-cli/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>

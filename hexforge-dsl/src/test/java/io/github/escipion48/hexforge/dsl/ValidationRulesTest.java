@@ -683,7 +683,6 @@ class ValidationRulesTest {
         Set<String> tested = new TreeSet<>(Set.of("yaml-syntax", "schema"));
         invalidModules().map(Case::code).forEach(tested::add);
 
-        assertThat(documented).isEqualTo(tested);
-        assertThat(documented).isEqualTo(new TreeSet<>(RuleCodes.ALL));
+        assertThat(documented).isEqualTo(tested).isEqualTo(new TreeSet<>(RuleCodes.ALL));
     }
 }

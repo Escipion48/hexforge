@@ -350,8 +350,7 @@ final class ModuleResolver {
                 }
                 checkNested(element, usage, false, at);
             }
-            case TypeRef.Collection(var _, TypeRef element) ->
-                    checkNested(element, usage, false, at);
+            case TypeRef.Collection(_, TypeRef element) -> checkNested(element, usage, false, at);
             default -> {
                 // scalars, external types and the other declared types are allowed everywhere
             }

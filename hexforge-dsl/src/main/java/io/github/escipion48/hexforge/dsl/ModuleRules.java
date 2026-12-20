@@ -203,7 +203,7 @@ final class ModuleRules {
         switch (type) {
             case TypeRef.Declared(var name, var kind) when kind == DeclaredKind.VALUE_OBJECT ->
                     into.add(name);
-            case TypeRef.Collection(var _, var element) -> collectValueObjects(element, into);
+            case TypeRef.Collection(_, var element) -> collectValueObjects(element, into);
             default -> {
                 // other types cannot close a cycle between value objects
             }

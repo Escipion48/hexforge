@@ -48,7 +48,7 @@ public final class Fields {
 
     /** {@code List.copyOf} or {@code Set.copyOf} for collections, null otherwise. */
     private static String copy(TypeRef type, Imports imports) {
-        if (type instanceof TypeRef.Collection(var kind, var _)) {
+        if (type instanceof TypeRef.Collection(var kind, _)) {
             return imports.use("java.util." + kind.javaName()) + ".copyOf";
         }
         return null;
@@ -56,7 +56,7 @@ public final class Fields {
 
     /** {@code ArrayList} or {@code LinkedHashSet} for collections kept by classes. */
     private static String mutableCopy(TypeRef type, Imports imports) {
-        if (type instanceof TypeRef.Collection(var kind, var _)) {
+        if (type instanceof TypeRef.Collection(var kind, _)) {
             String mutable =
                     kind == TypeRef.CollectionKind.LIST
                             ? "java.util.ArrayList"

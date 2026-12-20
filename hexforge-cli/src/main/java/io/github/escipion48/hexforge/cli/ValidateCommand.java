@@ -60,7 +60,7 @@ final class ValidateCommand implements Callable<Integer> {
                             + ": note: no .hexforge/project.yaml found; requester types are not checked");
         }
         Optional<ProjectSettings> settings =
-                found instanceof Settings.Found(ProjectSettings projectSettings, var _)
+                found instanceof Settings.Found(ProjectSettings projectSettings, _)
                         ? Optional.of(projectSettings)
                         : Optional.empty();
         Loaded<ModuleModel> module = inputs.module(file, settings);

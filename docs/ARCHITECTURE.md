@@ -27,11 +27,11 @@ Each step is a pure function except the writer. The same input always produces b
 | Module | Responsibility | Depends on |
 |---|---|---|
 | `hexforge-model` | `ModuleSpec`, `ModuleModel`, `ProjectSettings`, `Diagnostic`. No dependencies beyond the JDK. | - |
-| `hexforge-dsl` | YAML parsing, JSON Schema validation, resolution to `ModuleModel`. Ships `hexforge-module.schema.json`. | model, Jackson, networknt json-schema-validator |
+| `hexforge-dsl` | YAML parsing with positions, JSON Schema validation, resolution to `ModuleModel` and semantic rules (ADR-0009). Ships `schema/hexforge-module.schema.json` and `schema/hexforge-project.schema.json`. | model, Jackson, networknt json-schema-validator |
 | `hexforge-engine` | Core generators (domain, application, tests, `init`), template rendering, `AdapterKit` SPI, formatting, plan. | model |
 | `hexforge-kits` | `rest` and `jpa` kits (later more, possibly one jar per kit). | engine |
 | `hexforge-writer` | Create-only filesystem writer, dry-run, manifest. | model |
-| `hexforge-cli` | picocli commands: `init`, `validate`, `generate`, `version`. Runnable with JBang and as a fat jar. | all |
+| `hexforge-cli` | picocli commands: `init`, `validate`, `generate`, `version`. Runnable with JBang and as a fat jar (`hexforge-cli-<version>-all.jar`). | all |
 | `hexforge-maven-plugin` (added in M6) | Goals `hexforge:init`, `hexforge:validate`, `hexforge:generate`. | dsl, engine, kits, writer |
 | `hexforge-it` (added in M6) | Integration tests: generate a sample project, run `mvn verify` on it. | cli |
 

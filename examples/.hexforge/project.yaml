@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../hexforge-dsl/src/main/resources/schema/hexforge-project.schema.json
+basePackage: es.codeurjc.students.trainfyre
+java: 27
+securityPrincipal: es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser

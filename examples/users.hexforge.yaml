@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=../hexforge-dsl/src/main/resources/schema/hexforge-module.schema.json
+# TrainFyre's users module: aggregate with ownership rules. Mirrors the real module, so it is the
+# input of the fidelity check (docs/TESTING.md).
+hexforge: 1
+module: users
+displayName: Users
+
+valueObject:
+  AlertSubscription:
+    fields:
+      lines: Set<long>
+      startTime: ZonedDateTime
+      endTime: ZonedDateTime
+      daysOfTheWeek: Set<ext:java.time.DayOfWeek>
+      expiration: ZonedDateTime
+  UserDetails:
+    fields:
+      username: String
+      alertSubscriptions: List<AlertSubscription>
+      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+
+aggregateRoot:
+  User:
+    identity: { id: UUID }
+    version: true
+    fields:
+      username: { type: String, notBlank: true }
+      password: { type: String, notBlank: true }
+      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+      alertSubscriptions: List<AlertSubscription>
+    behaviors:
+      - addAlertSubscription(AlertSubscription subscription)
+      - deleteAlertSubscription(AlertSubscription subscription)
+      - changeUsername(String newUsername)
+      - changePassword(String newPassword)
+
+service:
+  UserAccessPolicy:
+    methods:
+      - static void assertCanManage(ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser requester, UUID targetUserId)
+
+command:
+  CreateUser:
+    fields:
+      username: { type: String, notBlank: true }
+      password: { type: String, notBlank: true }
+    returns: UUID
+    crud: create
+  UpdateUser:
+    # no crud: ownership and partial updates are business logic -> TDD
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      id: UUID
+      username: String?
+      password: String?
+      alertSubscriptionListToAdd: List<AlertSubscription>?
+      alertSubscriptionListToDelete: List<AlertSubscription>?
+    throws: [UserAccessDenied]
+  DeleteUser:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      id: UUID
+    throws: [UserAccessDenied]
+  Login:
+    fields:
+      username: { type: String, notBlank: true }
+      password: { type: String, notBlank: true }
+    returns: ext:es.codeurjc.students.trainfyre.security.domain.AccessToken
+    throws: [InvalidCredentials]
+
+queryModel:
+  GetUserById:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      id: UUID
+    returns: UserDetails
+    throws: [UserAccessDenied]
+
+secondaryPort:
+  UserPort:
+    aggregate: User
+    kit: jpa
+    persistence:
+      table: users
+      finders:
+        findByUsername: { by: [username], returns: optional }
+
+primaryAdapter:
+  UserController:
+    kit: rest
+    path: /api/v2/users
+    endpoints:
+      - { method: POST,   path: "",      handles: CreateUser,  status: 201, access: public }
+      - { method: GET,    path: "/{id}", handles: GetUserById, access: owner-or-admin }
+      - { method: PUT,    path: "/{id}", handles: UpdateUser,  status: 204, access: owner-or-admin }
+      - { method: DELETE, path: "/{id}", handles: DeleteUser,  status: 204, access: owner-or-admin }
+  AuthController:
+    kit: rest
+    path: /api/v2/auth
+    endpoints:
+      - { method: POST, path: "/login", handles: Login, access: public }

@@ -17,12 +17,13 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 ## M1. Language (3 days)
 
-- [ ] `hexforge-module.schema.json` covering DSL.md
-- [ ] `ModuleSpec` records + Jackson YAML parsing
-- [ ] Resolution to `ModuleModel` (types, `ext:` types, defaults, naming)
-- [ ] Semantic validation rules (DSL.md, "Validation rules"), each with tests
-- [ ] `hexforge validate` command with readable diagnostics (file, line, message)
-- [ ] Reference YAMLs: `users`, `catalog`, `notes`
+- [x] `hexforge-module.schema.json` covering DSL.md (+ `hexforge-project.schema.json` for `.hexforge/project.yaml`)
+- [x] `ModuleSpec` records + Jackson YAML parsing (with source positions, ADR-0009)
+- [x] Resolution to `ModuleModel` (types, `ext:` types, defaults, naming)
+- [x] Semantic validation rules (DSL.md, "Validation rules"), each with tests
+- [x] `hexforge validate` command with readable diagnostics (file, line, message)
+- [x] Reference YAMLs: `users`, `catalog`, `notes` (`examples/`)
+- [x] Runnable fat jar (`hexforge-cli-<version>-all.jar`)
 
 **Done when** the three reference files validate and each invalid case of the test suite reports the right diagnostic.
 

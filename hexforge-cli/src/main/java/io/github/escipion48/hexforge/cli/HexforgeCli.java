@@ -11,6 +11,7 @@ import picocli.CommandLine.Command;
         name = "hexforge",
         mixinStandardHelpOptions = true,
         versionProvider = ProjectVersionProvider.class,
+        subcommands = ValidateCommand.class,
         description = "Generates hexagonal modular-monolith module skeletons for Spring Boot.")
 public final class HexforgeCli implements Runnable {
 
@@ -21,7 +22,12 @@ public final class HexforgeCli implements Runnable {
     }
 
     static CommandLine commandLine() {
-        return new CommandLine(new HexforgeCli());
+        CommandLine commandLine = new CommandLine(new HexforgeCli());
+        commandLine.setExecutionExceptionHandler((exception, failed, parseResult) -> {
+            failed.getErr().println("hexforge: internal error: " + exception);
+            return ExitCodes.INTERNAL_ERROR;
+        });
+        return commandLine;
     }
 
     @Override

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://escipion48.github.io/hexforge/schema/hexforge-module.schema.json",
+  "title": "hexforge module",
+  "description": "One module (slice) of a hexagonal modular monolith. Keys named after jMolecules annotations produce that annotation; extension keys never do. See docs/DSL.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hexforge", "module"],
+  "properties": {
+    "hexforge": {
+      "description": "Version of the module language.",
+      "const": 1
+    },
+    "module": {
+      "description": "Module name, used as the package segment under the base package (@ApplicationModule).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$"
+    },
+    "displayName": {
+      "description": "Human-readable module name (@ApplicationModule(displayName)).",
+      "type": "string",
+      "minLength": 1
+    },
+    "valueObject": {
+      "description": "@ValueObject types: records (fields) or enums (values).",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/valueObject" }
+    },
+    "aggregateRoot": {
+      "description": "@AggregateRoot. One per module.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/aggregateRoot" }
+    },
+    "entity": {
+      "description": "@Entity types living inside the aggregate.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/entity" }
+    },
+    "service": {
+      "description": "jMolecules @Service: domain services and policies with empty methods.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/service" }
+    },
+    "domainEvent": {
+      "description": "@DomainEvent records.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/domainEvent" }
+    },
+    "command": {
+      "description": "@Command: produces <Name>Command, <Name>UseCase and <Name>Service.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/command" }
+    },
+    "queryModel": {
+      "description": "@QueryModel: produces <Name>Query, <Name>UseCase and <Name>Service.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/queryModel" }
+    },
+    "secondaryPort": {
+      "description": "@SecondaryPort interfaces in application/port/out.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/secondaryPort" }
+    },
+    "primaryAdapter": {
+      "description": "@PrimaryAdapter classes built by a kit.",
+      "$ref": "#/$defs/typeMap",
+      "additionalProperties": { "$ref": "#/$defs/primaryAdapter" }
+    }
+  },
+  "$defs": {
+    "typeName": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$"
+    },
+    "memberName": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "typeMap": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/typeName" }
+    },
+    "typeExpression": {
+      "description": "String, UUID, int, long, boolean, Instant, LocalDate, ZonedDateTime, BigDecimal, a type of this module, ext:<fully.qualified.Type>, List<T> or Set<T>. Suffix ? means nullable.",
+      "type": "string",
+      "minLength": 1
+    },
+    "field": {
+      "if": { "type": "string" },
+      "then": { "$ref": "#/$defs/typeExpression" },
+      "else": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type"],
+        "properties": {
+          "type": { "$ref": "#/$defs/typeExpression" },
+          "notBlank": { "description": "String must contain a non-whitespace character.", "type": "boolean" },
+          "min": { "description": "Minimum numeric value (inclusive).", "type": "integer" },
+          "max": { "description": "Maximum numeric value (inclusive).", "type": "integer" },
+          "size": {
+            "description": "Length of a String or size of a collection (inclusive bounds).",
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "min": { "type": "integer", "minimum": 0 },
+              "max": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "pattern": { "description": "Java regular expression a String must match.", "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/memberName" },
+      "additionalProperties": { "$ref": "#/$defs/field" }
+    },
+    "identity": {
+      "description": "@Identity field: exactly one entry, name: type.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/memberName" },
+      "additionalProperties": { "$ref": "#/$defs/typeExpression" }
+    },
+    "signatures": {
+      "description": "Java-like method signatures: [static] [ReturnType] name(Type param, ...). No return type means void.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "valueObject": {
+      "if": { "type": "object", "required": ["values"] },
+      "then": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "description": "Enum constants.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fields"],
+        "properties": {
+          "fields": { "$ref": "#/$defs/fields" }
+        }
+      }
+    },
+    "aggregateRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "version": { "description": "Optimistic locking version.", "type": "boolean" },
+        "fields": { "$ref": "#/$defs/fields" },
+        "behaviors": { "$ref": "#/$defs/signatures" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "fields": { "$ref": "#/$defs/fields" },
+        "behaviors": { "$ref": "#/$defs/signatures" }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["methods"],
+      "properties": {
+        "methods": { "$ref": "#/$defs/signatures" }
+      }
+    },
+    "domainEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": { "$ref": "#/$defs/fields" },
+        "exposed": { "description": "Exposed to other modules through a @NamedInterface.", "type": "boolean" }
+      }
+    },
+    "throws": {
+      "description": "Domain exceptions, without the Exception suffix.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/typeName" }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fields": { "$ref": "#/$defs/fields" },
+        "returns": { "description": "Return type; Void when absent.", "$ref": "#/$defs/typeExpression" },
+        "crud": { "description": "Generates the service body and its tests; absent means an empty body for TDD.", "enum": ["create", "update", "delete"] },
+        "throws": { "$ref": "#/$defs/throws" }
+      }
+    },
+    "queryModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["returns"],
+      "properties": {
+        "fields": { "$ref": "#/$defs/fields" },
+        "returns": { "$ref": "#/$defs/typeExpression" },
+        "crud": { "description": "Generates the service body and its tests; absent means an empty body for TDD.", "enum": ["read", "list", "slice"] },
+        "throws": { "$ref": "#/$defs/throws" }
+      }
+    },
+    "kit": {
+      "description": "Adapter kit that builds the adapter (see docs/KITS.md).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "secondaryPort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aggregate"],
+      "properties": {
+        "aggregate": { "description": "Aggregate root the port stores.", "$ref": "#/$defs/typeName" },
+        "kit": { "$ref": "#/$defs/kit" },
+        "persistence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "versionColumn": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "finders": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "type": "string", "pattern": "^(findBy|findAllBy|existsBy)[A-Z][A-Za-z0-9]*$" },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["by", "returns"],
+                "properties": {
+                  "by": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/memberName" }
+                  },
+                  "returns": { "enum": ["optional", "list", "exists"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "path", "handles", "access"],
+      "properties": {
+        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+        "path": { "description": "Relative to the adapter path; {name} variables are fields of the handled command/query.", "type": "string", "pattern": "^(/[A-Za-z0-9_.{}-]+)*$" },
+        "handles": { "description": "Command or queryModel handled.", "$ref": "#/$defs/typeName" },
+        "status": { "description": "HTTP status on success; 200 when absent.", "type": "integer", "minimum": 200, "maximum": 299 },
+        "access": { "enum": ["public", "authenticated", "admin", "owner-or-admin"] }
+      }
+    },
+    "primaryAdapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kit"],
+      "properties": {
+        "kit": { "$ref": "#/$defs/kit" },
+        "path": { "description": "Base path (rest kit).", "type": "string", "pattern": "^(/[A-Za-z0-9_.-]+)+$" },
+        "endpoints": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/endpoint" }
+        }
+      }
+    }
+  }
+}

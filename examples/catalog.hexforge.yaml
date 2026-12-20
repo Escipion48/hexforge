@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../hexforge-dsl/src/main/resources/schema/hexforge-module.schema.json
+# Pure CRUD module: every operation has a crud body, including list and slice.
+hexforge: 1
+module: catalog
+displayName: Catalog
+
+valueObject:
+  Money:
+    fields:
+      amount: { type: BigDecimal, min: 0 }
+      currency: { type: String, pattern: "^[A-Z]{3}$" }
+  ProductStatus:
+    values: [DRAFT, PUBLISHED, ARCHIVED]
+
+aggregateRoot:
+  Product:
+    identity: { id: UUID }
+    version: true
+    fields:
+      name: { type: String, notBlank: true, size: { max: 120 } }
+      description: String?
+      price: Money
+      status: ProductStatus
+      variants: List<Variant>
+
+entity:
+  Variant:
+    identity: { sku: String }
+    fields:
+      color: { type: String, notBlank: true }
+      stock: { type: int, min: 0 }
+
+command:
+  CreateProduct:
+    fields:
+      name: { type: String, notBlank: true, size: { max: 120 } }
+      description: String?
+      price: Money
+    returns: UUID
+    crud: create
+  UpdateProduct:
+    fields:
+      id: UUID
+      name: { type: String, notBlank: true, size: { max: 120 } }
+      description: String?
+      price: Money
+    crud: update
+  DeleteProduct:
+    fields: { id: UUID }
+    crud: delete
+
+queryModel:
+  GetProductById:
+    fields: { id: UUID }
+    returns: Product
+    crud: read
+  ListProducts:
+    fields: { pageable: Pageable }
+    returns: PagedResponse<Product>
+    crud: list
+  BrowseProducts:
+    fields: { pageable: Pageable }
+    returns: SliceResponse<Product>
+    crud: slice
+
+secondaryPort:
+  ProductPort:
+    aggregate: Product
+    kit: jpa
+    persistence:
+      table: products
+      finders:
+        findAllByStatus: { by: [status], returns: list }
+        existsByName: { by: [name], returns: exists }
+
+primaryAdapter:
+  ProductController:
+    kit: rest
+    path: /api/v1/products
+    endpoints:
+      - { method: POST,   path: "",        handles: CreateProduct,  status: 201, access: admin }
+      - { method: GET,    path: "/{id}",   handles: GetProductById, access: public }
+      - { method: GET,    path: "",        handles: ListProducts,   access: public }
+      - { method: GET,    path: "/browse", handles: BrowseProducts, access: public }
+      - { method: PUT,    path: "/{id}",   handles: UpdateProduct,  status: 204, access: admin }
+      - { method: DELETE, path: "/{id}",   handles: DeleteProduct,  status: 204, access: admin }

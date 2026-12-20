@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://escipion48.github.io/hexforge/schema/hexforge-project.schema.json",
+  "title": "hexforge project settings",
+  "description": "Project-wide settings in .hexforge/project.yaml, written by hexforge init.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["basePackage"],
+  "properties": {
+    "basePackage": {
+      "description": "Root package of the application; modules live in <basePackage>.<module>.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+    },
+    "java": {
+      "description": "Java release of the generated project (default 27).",
+      "type": "integer",
+      "minimum": 21
+    },
+    "securityPrincipal": {
+      "description": "Fully qualified type of the authenticated principal, used as the type of 'requester' fields.",
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\\.[A-Z][A-Za-z0-9_]*$"
+    }
+  }
+}

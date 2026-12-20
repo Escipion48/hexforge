@@ -1,0 +1,521 @@
+package io.github.escipion48.hexforge.dsl;
+
+import io.github.escipion48.hexforge.dsl.TypeParser.ParsedType;
+import io.github.escipion48.hexforge.model.AggregateRootModel;
+import io.github.escipion48.hexforge.model.Constraints;
+import io.github.escipion48.hexforge.model.CrudOperation;
+import io.github.escipion48.hexforge.model.Diagnostic;
+import io.github.escipion48.hexforge.model.DomainEventModel;
+import io.github.escipion48.hexforge.model.DomainServiceModel;
+import io.github.escipion48.hexforge.model.EntityModel;
+import io.github.escipion48.hexforge.model.FieldModel;
+import io.github.escipion48.hexforge.model.MethodModel;
+import io.github.escipion48.hexforge.model.ModuleModel;
+import io.github.escipion48.hexforge.model.OperationModel;
+import io.github.escipion48.hexforge.model.ProjectSettings;
+import io.github.escipion48.hexforge.model.ScalarType;
+import io.github.escipion48.hexforge.model.SecondaryPortModel;
+import io.github.escipion48.hexforge.model.SecondaryPortModel.FinderModel;
+import io.github.escipion48.hexforge.model.SecondaryPortModel.FinderResult;
+import io.github.escipion48.hexforge.model.SourceLocation;
+import io.github.escipion48.hexforge.model.TypeRef;
+import io.github.escipion48.hexforge.model.TypeRef.DeclaredKind;
+import io.github.escipion48.hexforge.model.ValueObjectModel;
+import io.github.escipion48.hexforge.model.spec.FieldSpec;
+import io.github.escipion48.hexforge.model.spec.FinderSpec;
+import io.github.escipion48.hexforge.model.spec.ModuleSpec;
+import io.github.escipion48.hexforge.model.spec.OperationSpec;
+import io.github.escipion48.hexforge.model.spec.SecondaryPortSpec;
+import io.github.escipion48.hexforge.model.spec.SignatureSpec;
+import io.github.escipion48.hexforge.model.spec.TypeSpec;
+import io.github.escipion48.hexforge.model.spec.ValueObjectSpec;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+/**
+ * Resolves a {@link ModuleSpec} into a {@link ModuleModel}: parses type expressions and signatures,
+ * applies defaults and checks the semantic rules of docs/DSL.md ("Validation rules"). Every rule
+ * reports a {@link Diagnostic} with a stable code. Cross-reference rules of the module as a whole
+ * live in {@link ModuleRules}.
+ */
+final class ModuleResolver {
+
+    /** Where a type is used; decides which types are allowed. */
+    private enum Usage {
+        DOMAIN_FIELD,
+        IDENTITY,
+        COMMAND_FIELD,
+        QUERY_FIELD,
+        COMMAND_RETURNS,
+        QUERY_RETURNS,
+        SIGNATURE
+    }
+
+    private final ModuleSpec spec;
+    private final Diagnostics diagnostics;
+    private final TypeParser types;
+    private final SignatureParser signatures;
+
+    private ModuleResolver(ModuleSpec spec, Diagnostics diagnostics) {
+        this.spec = spec;
+        this.diagnostics = diagnostics;
+        this.types = new TypeParser(declareTypes());
+        this.signatures = new SignatureParser(types);
+    }
+
+    static Loaded<ModuleModel> resolve(ModuleSpec spec, Optional<ProjectSettings> settings) {
+        Diagnostics diagnostics = new Diagnostics();
+        ModuleModel model = new ModuleResolver(spec, diagnostics).resolve();
+        new ModuleRules(spec, model, settings, diagnostics).check();
+        return Loaded.of(model, diagnostics.all());
+    }
+
+    private ModuleModel resolve() {
+        if (JavaNames.isKeyword(spec.module())) {
+            diagnostics.error(
+                    "reserved-word",
+                    "module name '" + spec.module() + "' is a Java keyword",
+                    spec.at());
+        }
+        Optional<AggregateRootModel> aggregateRoot = aggregateRoot();
+        return new ModuleModel(
+                spec.module(),
+                spec.displayName() != null ? spec.displayName() : capitalize(spec.module()),
+                spec.valueObjects().stream().map(this::valueObject).toList(),
+                aggregateRoot,
+                spec.entities().stream().map(this::entity).toList(),
+                spec.services().stream()
+                        .map(s -> new DomainServiceModel(s.name(), methods(s.methods(), true)))
+                        .toList(),
+                spec.domainEvents().stream()
+                        .map(e ->
+                                new DomainEventModel(
+                                        e.name(),
+                                        fields(e.fields(), Usage.DOMAIN_FIELD),
+                                        e.exposed()))
+                        .toList(),
+                spec.commands().stream()
+                        .map(c -> operation(c, OperationModel.Kind.COMMAND, aggregateRoot))
+                        .toList(),
+                spec.queryModels().stream()
+                        .map(q -> operation(q, OperationModel.Kind.QUERY, aggregateRoot))
+                        .toList(),
+                spec.secondaryPorts().stream().map(this::secondaryPort).toList(),
+                ModuleRules.primaryAdapters(spec),
+                exceptions(spec, aggregateRoot));
+    }
+
+    // ---- names ----------------------------------------------------------------------------
+
+    private Map<String, DeclaredKind> declareTypes() {
+        Map<String, DeclaredKind> declared = new LinkedHashMap<>();
+        for (ValueObjectSpec valueObject : spec.valueObjects()) {
+            DeclaredKind kind =
+                    valueObject.isEnum() ? DeclaredKind.ENUM : DeclaredKind.VALUE_OBJECT;
+            declare(declared, valueObject.name(), kind, valueObject.at());
+        }
+        spec.aggregateRoots()
+                .forEach(a -> declare(declared, a.name(), DeclaredKind.AGGREGATE_ROOT, a.at()));
+        spec.entities().forEach(e -> declare(declared, e.name(), DeclaredKind.ENTITY, e.at()));
+        spec.domainEvents()
+                .forEach(e -> declare(declared, e.name(), DeclaredKind.DOMAIN_EVENT, e.at()));
+        return declared;
+    }
+
+    private void declare(
+            Map<String, DeclaredKind> declared, String name, DeclaredKind kind, SourceLocation at) {
+        checkTypeName(name, at);
+        declared.putIfAbsent(name, kind);
+    }
+
+    private void checkTypeName(String name, SourceLocation at) {
+        if (JavaNames.isReservedType(name)) {
+            diagnostics.error(
+                    "reserved-word",
+                    "type name '" + name + "' shadows a type of the language or of java.lang",
+                    at);
+        }
+    }
+
+    private void checkMemberName(String name, String what, SourceLocation at) {
+        if (JavaNames.isKeyword(name)) {
+            diagnostics.error("reserved-word", what + " '" + name + "' is a Java keyword", at);
+        }
+    }
+
+    // ---- domain ---------------------------------------------------------------------------
+
+    private ValueObjectModel valueObject(ValueObjectSpec valueObject) {
+        if (valueObject.isEnum()) {
+            return new ValueObjectModel.EnumType(valueObject.name(), valueObject.values());
+        }
+        return new ValueObjectModel.RecordType(
+                valueObject.name(), fields(valueObject.fields(), Usage.DOMAIN_FIELD));
+    }
+
+    private Optional<AggregateRootModel> aggregateRoot() {
+        List<TypeSpec> roots = spec.aggregateRoots();
+        for (TypeSpec extra : roots.subList(Math.min(1, roots.size()), roots.size())) {
+            diagnostics.error(
+                    "multiple-aggregates",
+                    "aggregateRoot '"
+                            + extra.name()
+                            + "': a module has one aggregate root; move it to its own module",
+                    extra.at());
+        }
+        if (roots.isEmpty()) {
+            return Optional.empty();
+        }
+        TypeSpec root = roots.getFirst();
+        FieldModel identity = identity(root);
+        return Optional.of(
+                new AggregateRootModel(
+                        root.name(),
+                        identity,
+                        root.version(),
+                        fields(root.fields(), Usage.DOMAIN_FIELD),
+                        methods(root.behaviors(), false)));
+    }
+
+    private EntityModel entity(TypeSpec entity) {
+        return new EntityModel(
+                entity.name(),
+                identity(entity),
+                fields(entity.fields(), Usage.DOMAIN_FIELD),
+                methods(entity.behaviors(), false));
+    }
+
+    private FieldModel identity(TypeSpec type) {
+        FieldSpec identity = type.identity();
+        for (FieldSpec field : type.fields()) {
+            if (field.name().equals(identity.name())) {
+                diagnostics.error(
+                        "duplicate-member",
+                        "field '"
+                                + field.name()
+                                + "' of "
+                                + type.name()
+                                + " is already its identity",
+                        field.at());
+            }
+        }
+        // An unresolvable identity was already reported; the placeholder keeps the model whole,
+        // and the model is discarded because there are errors.
+        return field(identity, Usage.IDENTITY)
+                .orElseGet(() ->
+                        new FieldModel(
+                                identity.name(),
+                                new TypeRef.External("unresolved.Identity"),
+                                false,
+                                Constraints.NONE));
+    }
+
+    private List<MethodModel> methods(List<SignatureSpec> specs, boolean staticAllowed) {
+        List<MethodModel> methods = new ArrayList<>();
+        for (SignatureSpec signature : specs) {
+            try {
+                MethodModel method = signatures.parse(signature.text());
+                checkMemberName(method.name(), "method name", signature.at());
+                for (MethodModel.Parameter parameter : method.parameters()) {
+                    checkMemberName(parameter.name(), "parameter", signature.at());
+                    checkUsage(
+                            parameter.type(),
+                            Usage.SIGNATURE,
+                            parameter.nullable(),
+                            signature.at());
+                }
+                method.returnType()
+                        .ifPresent(t -> checkUsage(t, Usage.SIGNATURE, false, signature.at()));
+                if (method.isStatic() && !staticAllowed) {
+                    diagnostics.error(
+                            "static-not-allowed",
+                            "'"
+                                    + method.name()
+                                    + "': behaviors are instance methods; static methods belong"
+                                    + " to a domain service",
+                            signature.at());
+                }
+                methods.add(method);
+            } catch (InvalidSpecException exception) {
+                diagnostics.error(exception.code(), exception.getMessage(), signature.at());
+            }
+        }
+        return methods;
+    }
+
+    // ---- fields and types -----------------------------------------------------------------
+
+    private List<FieldModel> fields(List<FieldSpec> specs, Usage usage) {
+        List<FieldModel> fields = new ArrayList<>();
+        for (FieldSpec field : specs) {
+            field(field, usage).ifPresent(fields::add);
+        }
+        return fields;
+    }
+
+    private Optional<FieldModel> field(FieldSpec field, Usage usage) {
+        checkMemberName(field.name(), "field", field.at());
+        ParsedType parsed;
+        try {
+            parsed = types.parse(field.type());
+        } catch (InvalidSpecException exception) {
+            diagnostics.error(
+                    exception.code(),
+                    "field '" + field.name() + "': " + exception.getMessage(),
+                    field.at());
+            return Optional.empty();
+        }
+        checkUsage(parsed.type(), usage, parsed.nullable(), field.at());
+        return Optional.of(
+                new FieldModel(
+                        field.name(),
+                        parsed.type(),
+                        parsed.nullable(),
+                        constraints(field, parsed.type())));
+    }
+
+    private Optional<TypeRef> returns(String text, Usage usage, SourceLocation at) {
+        if (text == null) {
+            return Optional.empty();
+        }
+        try {
+            ParsedType parsed = types.parse(text);
+            if (parsed.nullable()) {
+                diagnostics.error(
+                        "type-not-allowed",
+                        "returns '" + text + "': return types cannot be nullable",
+                        at);
+            }
+            checkUsage(parsed.type(), usage, false, at);
+            return Optional.of(parsed.type());
+        } catch (InvalidSpecException exception) {
+            diagnostics.error(exception.code(), "returns: " + exception.getMessage(), at);
+            return Optional.empty();
+        }
+    }
+
+    private void checkUsage(TypeRef type, Usage usage, boolean nullable, SourceLocation at) {
+        if (usage == Usage.IDENTITY && (nullable || type instanceof TypeRef.Collection)) {
+            diagnostics.error(
+                    "identity-type",
+                    "identity '" + type.javaName() + "' cannot be nullable or a collection",
+                    at);
+        }
+        checkNested(type, usage, true, at);
+    }
+
+    private void checkNested(TypeRef type, Usage usage, boolean topLevel, SourceLocation at) {
+        switch (type) {
+            case TypeRef.Declared(String name, DeclaredKind kind)
+                    when kind == DeclaredKind.AGGREGATE_ROOT && isFieldUsage(usage) ->
+                    diagnostics.error(
+                            "aggregate-reference",
+                            "aggregate root '"
+                                    + name
+                                    + "' cannot be a field type; reference it by its identity",
+                            at);
+            case TypeRef.PageRequest() when !(usage == Usage.QUERY_FIELD && topLevel) ->
+                    diagnostics.error(
+                            "type-not-allowed",
+                            "Pageable is only allowed as a field of a queryModel",
+                            at);
+            case TypeRef.PageResult(TypeRef.PageKind kind, TypeRef element) -> {
+                if (!(usage == Usage.QUERY_RETURNS && topLevel)) {
+                    diagnostics.error(
+                            "type-not-allowed",
+                            kind.javaName() + " is only allowed as the returns of a queryModel",
+                            at);
+                }
+                checkNested(element, usage, false, at);
+            }
+            case TypeRef.Collection(TypeRef.CollectionKind kind, TypeRef element) ->
+                    checkNested(element, usage, false, at);
+            default -> {
+                // scalars, external types and the other declared types are allowed everywhere
+            }
+        }
+    }
+
+    private static boolean isFieldUsage(Usage usage) {
+        return usage == Usage.DOMAIN_FIELD
+                || usage == Usage.IDENTITY
+                || usage == Usage.COMMAND_FIELD
+                || usage == Usage.QUERY_FIELD;
+    }
+
+    private Constraints constraints(FieldSpec field, TypeRef type) {
+        boolean isString = type instanceof TypeRef.Scalar(var s) && s == ScalarType.STRING;
+        boolean isNumeric = type instanceof TypeRef.Scalar(var s) && s.isNumeric();
+        boolean isSized = isString || type instanceof TypeRef.Collection;
+        String prefix = "field '" + field.name() + "': ";
+        if (field.notBlank() && !isString) {
+            diagnostics.error(
+                    "constraint-type", prefix + "notBlank applies to String only", field.at());
+        }
+        if (field.pattern() != null && !isString) {
+            diagnostics.error(
+                    "constraint-type", prefix + "pattern applies to String only", field.at());
+        }
+        if ((field.min() != null || field.max() != null) && !isNumeric) {
+            diagnostics.error(
+                    "constraint-type",
+                    prefix + "min and max apply to int, long and BigDecimal only",
+                    field.at());
+        }
+        if (field.hasSize() && !isSized) {
+            diagnostics.error(
+                    "constraint-type",
+                    prefix + "size applies to String, List and Set only",
+                    field.at());
+        }
+        if (field.min() != null && field.max() != null && field.min() > field.max()) {
+            diagnostics.error(
+                    "constraint-range",
+                    prefix + "min " + field.min() + " is greater than max " + field.max(),
+                    field.at());
+        }
+        if (field.sizeMin() != null
+                && field.sizeMax() != null
+                && field.sizeMin() > field.sizeMax()) {
+            diagnostics.error(
+                    "constraint-range",
+                    prefix
+                            + "size.min "
+                            + field.sizeMin()
+                            + " is greater than size.max "
+                            + field.sizeMax(),
+                    field.at());
+        }
+        if (field.pattern() != null) {
+            try {
+                Pattern.compile(field.pattern());
+            } catch (PatternSyntaxException exception) {
+                diagnostics.error(
+                        "constraint-pattern",
+                        prefix
+                                + "pattern is not a valid regular expression: "
+                                + exception.getDescription(),
+                        field.at());
+            }
+        }
+        return new Constraints(
+                field.notBlank(),
+                optional(field.min()),
+                optional(field.max()),
+                optional(field.sizeMin()),
+                optional(field.sizeMax()),
+                Optional.ofNullable(field.pattern()));
+    }
+
+    private static OptionalLong optional(Long value) {
+        return value == null ? OptionalLong.empty() : OptionalLong.of(value);
+    }
+
+    // ---- application ----------------------------------------------------------------------
+
+    private OperationModel operation(
+            OperationSpec operation,
+            OperationModel.Kind kind,
+            Optional<AggregateRootModel> aggregateRoot) {
+        checkTypeName(operation.name(), operation.at());
+        if (operation.name().endsWith(kind.suffix())) {
+            diagnostics.error(
+                    "redundant-suffix",
+                    "'"
+                            + operation.name()
+                            + "' would generate "
+                            + operation.name()
+                            + kind.suffix()
+                            + "; drop the '"
+                            + kind.suffix()
+                            + "' suffix",
+                    operation.at());
+        }
+        boolean command = kind == OperationModel.Kind.COMMAND;
+        List<FieldModel> fields =
+                fields(operation.fields(), command ? Usage.COMMAND_FIELD : Usage.QUERY_FIELD);
+        Optional<TypeRef> returns =
+                returns(
+                        operation.returns(),
+                        command ? Usage.COMMAND_RETURNS : Usage.QUERY_RETURNS,
+                        operation.at());
+        Optional<CrudOperation> crud =
+                Optional.ofNullable(operation.crud()).map(CrudOperation::fromKeyword);
+        List<String> exceptions = new ArrayList<>();
+        for (String name : operation.throwsNames()) {
+            if (name.endsWith("Exception")) {
+                diagnostics.error(
+                        "redundant-suffix",
+                        "throws '"
+                                + name
+                                + "' would generate "
+                                + name
+                                + "Exception; drop the 'Exception' suffix",
+                        operation.at());
+            }
+            exceptions.add(name + "Exception");
+        }
+        if (crud.isPresent() && crud.get().loadsById() && aggregateRoot.isPresent()) {
+            String notFound = notFound(aggregateRoot.get().name());
+            if (!exceptions.contains(notFound)) {
+                exceptions.add(notFound);
+            }
+        }
+        return new OperationModel(kind, operation.name(), fields, returns, crud, exceptions);
+    }
+
+    static String notFound(String aggregate) {
+        return aggregate + "NotFoundException";
+    }
+
+    /** Every exception class of the module, in order of first appearance. */
+    private static List<String> exceptions(
+            ModuleSpec spec, Optional<AggregateRootModel> aggregateRoot) {
+        Set<String> exceptions = new LinkedHashSet<>();
+        List<OperationSpec> operations = new ArrayList<>(spec.commands());
+        operations.addAll(spec.queryModels());
+        for (OperationSpec operation : operations) {
+            operation.throwsNames().forEach(name -> exceptions.add(name + "Exception"));
+            boolean loadsById =
+                    operation.crud() != null
+                            && CrudOperation.fromKeyword(operation.crud()).loadsById();
+            if (loadsById && aggregateRoot.isPresent()) {
+                exceptions.add(notFound(aggregateRoot.get().name()));
+            }
+        }
+        return List.copyOf(exceptions);
+    }
+
+    // ---- secondary ports ------------------------------------------------------------------
+
+    private SecondaryPortModel secondaryPort(SecondaryPortSpec port) {
+        checkTypeName(port.name(), port.at());
+        List<FinderModel> finders = new ArrayList<>();
+        for (FinderSpec finder : port.finders()) {
+            FinderResult result = FinderResult.valueOf(finder.returns().toUpperCase(Locale.ROOT));
+            finders.add(new FinderModel(finder.name(), finder.by(), result));
+        }
+        return new SecondaryPortModel(
+                port.name(),
+                port.aggregate(),
+                Optional.ofNullable(port.kit()),
+                Optional.ofNullable(port.table()),
+                port.versionColumn() != null
+                        ? port.versionColumn()
+                        : SecondaryPortModel.DEFAULT_VERSION_COLUMN,
+                finders);
+    }
+
+    private static String capitalize(String text) {
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+}

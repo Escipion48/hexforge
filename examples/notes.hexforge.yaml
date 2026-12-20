@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../hexforge-dsl/src/main/resources/schema/hexforge-module.schema.json
+# Commands without CRUD (every body is TDD work), an entity inside the aggregate and domain events.
+hexforge: 1
+module: notes
+
+valueObject:
+  NoteSummary:
+    fields:
+      id: UUID
+      title: String
+      pinned: boolean
+
+aggregateRoot:
+  Note:
+    identity: { id: UUID }
+    version: true
+    fields:
+      ownerId: UUID
+      title: { type: String, notBlank: true, size: { max: 200 } }
+      body: String
+      pinned: boolean
+      tags: Set<String>
+      comments: List<Comment>
+    behaviors:
+      - rename(String title)
+      - pin()
+      - unpin()
+      - Comment addComment(UUID authorId, String text)
+      - boolean isOwnedBy(UUID userId)
+
+entity:
+  Comment:
+    identity: { id: UUID }
+    fields:
+      authorId: UUID
+      text: { type: String, notBlank: true, size: { min: 1, max: 2000 } }
+      createdAt: Instant
+
+domainEvent:
+  NotePinned:
+    exposed: true
+    fields:
+      noteId: UUID
+      ownerId: UUID
+  CommentAdded:
+    fields:
+      noteId: UUID
+      commentId: UUID
+
+service:
+  NoteAccessPolicy:
+    methods:
+      - static void assertCanEdit(ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser requester, Note note)
+
+command:
+  WriteNote:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      title: { type: String, notBlank: true, size: { max: 200 } }
+      body: String
+    returns: UUID
+  PinNote:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      id: UUID
+    throws: [NoteAccessDenied]
+  CommentOnNote:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      id: UUID
+      text: { type: String, notBlank: true, size: { min: 1, max: 2000 } }
+    returns: UUID
+    throws: [NoteAccessDenied]
+
+queryModel:
+  GetMyNotes:
+    fields:
+      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+    returns: List<NoteSummary>
+
+secondaryPort:
+  NotePort:
+    aggregate: Note
+    kit: jpa
+    persistence:
+      table: notes
+      finders:
+        findAllByOwnerId: { by: [ownerId], returns: list }
+
+primaryAdapter:
+  NoteController:
+    kit: rest
+    path: /api/v1/notes
+    endpoints:
+      - { method: POST, path: "",               handles: WriteNote,     status: 201, access: authenticated }
+      - { method: GET,  path: "",               handles: GetMyNotes,    access: authenticated }
+      - { method: POST, path: "/{id}/pin",      handles: PinNote,       status: 204, access: owner-or-admin }
+      - { method: POST, path: "/{id}/comments", handles: CommentOnNote, status: 201, access: owner-or-admin }

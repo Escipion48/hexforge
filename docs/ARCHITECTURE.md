@@ -13,7 +13,7 @@
         │  plan: core generators + kits
         ▼
    GenerationPlan (List<GeneratedFile>: path, content, origin)
-        │  format (palantir-java-format) + sort imports
+        │  format (google-java-format AOSP) + sort imports
         ▼
    Writer (create-only, dry-run, manifest)    ──► .hexforge/manifest.json
         ▼
@@ -32,8 +32,8 @@ Each step is a pure function except the writer. The same input always produces b
 | `hexforge-kits` | `rest` and `jpa` kits (later more, possibly one jar per kit). | engine |
 | `hexforge-writer` | Create-only filesystem writer, dry-run, manifest. | model |
 | `hexforge-cli` | picocli commands: `init`, `validate`, `generate`, `version`. Runnable with JBang and as a fat jar. | all |
-| `hexforge-maven-plugin` | Goals `hexforge:init`, `hexforge:validate`, `hexforge:generate`. | dsl, engine, kits, writer |
-| `hexforge-it` | Integration tests: generate a sample project, run `mvn verify` on it. | cli |
+| `hexforge-maven-plugin` (added in M6) | Goals `hexforge:init`, `hexforge:validate`, `hexforge:generate`. | dsl, engine, kits, writer |
+| `hexforge-it` (added in M6) | Integration tests: generate a sample project, run `mvn verify` on it. | cli |
 
 ## Templates
 
@@ -42,7 +42,7 @@ JTE in plain-text mode, precompiled at build time (ADR-0003). One template per g
 ## Determinism
 
 - Maps are `LinkedHashMap` / sorted; no timestamps or random values in output.
-- Output is formatted with palantir-java-format (4-space indentation, like TrainFyre) so templates do not fight whitespace.
+- Output is formatted with google-java-format in AOSP style (4-space indentation, like TrainFyre) so templates do not fight whitespace.
 - Golden tests fail on any byte change.
 
 ## Writer

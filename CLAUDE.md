@@ -13,13 +13,28 @@ hexforge: a deterministic generator of hexagonal modular-monolith module skeleto
 
 - Java 27, Maven wrapper, code/comments/docs in English.
 - Commits: `type(scope): short description` (`feat|fix|test|refactor|docs|ci|chore`), one line, under the author's identity, no `Co-Authored-By` trailer. Commit or push only when the author asks.
-- Output must be deterministic: no timestamps, no unordered maps, formatted with palantir-java-format.
+- Output must be deterministic: no timestamps, no unordered maps, formatted with google-java-format (AOSP).
 - Never generate business logic. Unknown or unsupported constructs produce a diagnostic or a `// hexforge:` marker, never a guess.
 
-## Commands (once M0 exists)
+## Commands
+
+JDK 27 required. On Windows use `mvnw.cmd`.
 
 ```bash
-./mvnw verify                                   # unit + golden tests
-./mvnw verify -Pit                              # + sample project integration (Docker)
-./mvnw test -Dhexforge.golden.update=true       # refresh golden files, then review the diff
+./mvnw verify                                   # format check (Spotless), tests, JaCoCo (target/site/jacoco per module)
+./mvnw spotless:apply                           # format before committing; verify fails on unformatted code
+./mvnw test -pl hexforge-cli -Dtest=HexforgeCliTest   # single module / class (Class#method for one test)
+./mvnw -q -pl hexforge-cli -am package && java -jar hexforge-cli/target/hexforge-cli-0.1.0-SNAPSHOT.jar --help
 ```
+
+Planned (not yet implemented): `./mvnw verify -Pit` (sample project integration with Docker, M6), `-Dhexforge.golden.update=true` (refresh golden files, M2).
+
+## Layout
+
+Maven multi-module, group `io.github.escipion48.hexforge`, root package `io.github.escipion48.hexforge.<module>`:
+`hexforge-model` (no deps) ← `hexforge-dsl`, `hexforge-engine` ← `hexforge-kits`; `hexforge-writer` (model); `hexforge-cli` (picocli, entry point `HexforgeCli`). The parent pom compiles with `-Xlint:all -Werror` and enforces dependency convergence. See `docs/ARCHITECTURE.md` for the pipeline and responsibilities.
+
+## Gotchas
+
+- palantir-java-format does not work on JDK 27; the formatter is google-java-format 2.x in AOSP style (ADR-0003).
+- picocli tests must disable ANSI colours (`Help.Ansi.OFF`) to compare output.

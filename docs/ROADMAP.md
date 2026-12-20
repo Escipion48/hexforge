@@ -4,11 +4,14 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 ## M0. Bootstrap (1 day)
 
-- [ ] Maven multi-module build (Java 27, `maven-enforcer` for Java/Maven versions), modules from ARCHITECTURE.md
-- [ ] Code style: palantir-java-format check in build, `.editorconfig`
-- [ ] GitHub Actions: build + unit tests; IT job with Docker
-- [ ] JaCoCo; SonarQube Cloud project (optional)
-- [ ] `CLAUDE.md`, `CHANGELOG.md`, license
+- [x] Maven multi-module build (Java 27, `maven-enforcer` for Java/Maven versions and dependency convergence), modules from ARCHITECTURE.md (maven-plugin and it come in M6)
+- [x] Code style: Spotless + google-java-format AOSP checked in `verify`, `.editorconfig`, `.gitattributes`
+- [x] GitHub Actions: build + unit tests (IT job with Docker comes with `hexforge-it` in M6)
+- [x] JaCoCo report per module
+- [ ] SonarQube Cloud project (optional, needs the author's account and a `SONAR_TOKEN` secret)
+- [x] `CLAUDE.md`, `CHANGELOG.md`
+- [ ] License (author's choice)
+- [x] `hexforge --version` / `--help` as a smoke test of the CLI pipeline
 
 **Done when** `./mvnw verify` is green on CI with empty modules.
 

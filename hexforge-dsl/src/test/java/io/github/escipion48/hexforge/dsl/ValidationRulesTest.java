@@ -28,7 +28,7 @@ class ValidationRulesTest {
     private static final String HEADER = "hexforge: 1\nmodule: shop\n";
     private static final String PRINCIPAL = "com.example.security.AuthenticatedUser";
     private static final Optional<ProjectSettings> SETTINGS =
-            Optional.of(new ProjectSettings("com.example", 27, Optional.of(PRINCIPAL)));
+            Optional.of(new ProjectSettings("com.example", 27, Optional.of(PRINCIPAL), false));
 
     /** An aggregate with a port, used by the cases that need one (lines 3-10). */
     private static final String ORDER =
@@ -378,6 +378,7 @@ class ValidationRulesTest {
                                 + """
                                 command:
                                   PlaceOrder:
+                                    fields: { total: long }
                                     returns: long
                                     crud: create
                                 """,
@@ -392,6 +393,61 @@ class ValidationRulesTest {
                                     fields: { pageable: Pageable }
                                     returns: SliceResponse<Order>
                                     crud: list
+                                """,
+                        "crud-shape",
+                        12),
+                new Case(
+                        "crud list of something else than the aggregate",
+                        ORDER
+                                + """
+                                queryModel:
+                                  ListOrders:
+                                    fields: { pageable: Pageable }
+                                    returns: PagedResponse<String>
+                                    crud: list
+                                """,
+                        "crud-shape",
+                        12),
+                new Case(
+                        "crud create without every aggregate field",
+                        ORDER
+                                + """
+                                command:
+                                  PlaceOrder: { crud: create }
+                                """,
+                        "crud-shape",
+                        12),
+                new Case(
+                        "crud create with a field of another type",
+                        ORDER
+                                + """
+                                command:
+                                  PlaceOrder:
+                                    fields: { total: int }
+                                    crud: create
+                                """,
+                        "crud-shape",
+                        12),
+                new Case(
+                        "crud update with a field the aggregate does not have",
+                        ORDER
+                                + """
+                                command:
+                                  UpdateOrder:
+                                    fields: { id: UUID, note: String }
+                                    crud: update
+                                """,
+                        "crud-shape",
+                        12),
+                new Case(
+                        "crud delete returning a value",
+                        ORDER
+                                + """
+                                command:
+                                  DeleteOrder:
+                                    fields: { id: UUID }
+                                    returns: boolean
+                                    crud: delete
                                 """,
                         "crud-shape",
                         12),

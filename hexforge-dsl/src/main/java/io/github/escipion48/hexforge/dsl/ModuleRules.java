@@ -334,6 +334,10 @@ final class ModuleRules {
         checkCrudShape(operation, crud, root, what, at);
     }
 
+    /**
+     * A crud operation carries exactly what its generated body uses, so the body never guesses and
+     * never ignores an input (an ignored {@code requester} would silently skip a rule).
+     */
     private void checkCrudShape(
             OperationModel operation,
             CrudOperation crud,
@@ -341,65 +345,133 @@ final class ModuleRules {
             String what,
             SourceLocation at) {
         FieldModel identity = root.identity();
+        List<String> problems = new ArrayList<>();
         switch (crud) {
             case CREATE -> {
-                boolean returnsIdentity =
-                        operation.returns().map(t -> t.equals(identity.type())).orElse(true);
-                if (!returnsIdentity) {
-                    diagnostics.error(
-                            "crud-shape",
-                            what
-                                    + " returns the new identity ("
+                List<FieldModel> expected = new ArrayList<>();
+                if (!isUuid(identity)) {
+                    expected.add(identity);
+                }
+                expected.addAll(root.fields());
+                requireExactly(operation, expected, root, problems);
+                if (operation.returns().map(t -> !t.equals(identity.type())).orElse(false)) {
+                    problems.add(
+                            "returns the new identity ("
                                     + identity.type().javaName()
-                                    + ") or nothing",
-                            at);
+                                    + ") or nothing");
                 }
             }
-            case READ, UPDATE, DELETE -> {
-                boolean hasIdentity =
-                        operation
-                                .field(identity.name())
-                                .filter(f -> f.type().equals(identity.type()) && !f.nullable())
-                                .isPresent();
-                if (!hasIdentity) {
-                    diagnostics.error(
-                            "crud-shape",
-                            what
-                                    + " needs a field '"
-                                    + identity.name()
-                                    + ": "
-                                    + identity.type().javaName()
-                                    + "' matching the identity of "
-                                    + root.name(),
-                            at);
+            case UPDATE -> {
+                requireIdentity(operation, identity, root, problems);
+                for (FieldModel field : operation.fields()) {
+                    if (!field.name().equals(identity.name())
+                            && root.fields().stream().noneMatch(f -> sameShape(f, field))) {
+                        problems.add(
+                                "'"
+                                        + field.name()
+                                        + "' is not a field of "
+                                        + root.name()
+                                        + " with the same type");
+                    }
+                }
+                requireVoid(operation, problems);
+            }
+            case READ, DELETE -> {
+                requireExactly(operation, List.of(identity), root, problems);
+                if (crud == CrudOperation.DELETE) {
+                    requireVoid(operation, problems);
                 }
             }
             case LIST, SLICE -> {
-                TypeRef.PageKind expected =
+                TypeRef.PageKind kind =
                         crud == CrudOperation.LIST
                                 ? TypeRef.PageKind.PAGED
                                 : TypeRef.PageKind.SLICE;
-                boolean hasPageable =
-                        operation.fields().stream()
-                                .anyMatch(f -> f.type() instanceof TypeRef.PageRequest);
-                boolean returnsPage =
-                        operation
-                                .returns()
-                                .filter(t ->
-                                        t instanceof TypeRef.PageResult(var kind, var element)
-                                                && kind == expected)
-                                .isPresent();
-                if (!hasPageable || !returnsPage) {
-                    diagnostics.error(
-                            "crud-shape",
-                            what
-                                    + " needs a Pageable field and returns: "
-                                    + expected.javaName()
-                                    + "<...>",
-                            at);
+                TypeRef page =
+                        new TypeRef.PageResult(
+                                kind,
+                                new TypeRef.Declared(root.name(), DeclaredKind.AGGREGATE_ROOT));
+                boolean onlyPageable =
+                        operation.fields().size() == 1
+                                && operation.fields().getFirst().type()
+                                        instanceof TypeRef.PageRequest;
+                if (!onlyPageable || !operation.returns().map(page::equals).orElse(false)) {
+                    problems.add(
+                            "needs exactly one Pageable field and returns: " + page.javaName());
                 }
             }
         }
+        if (!problems.isEmpty()) {
+            diagnostics.error("crud-shape", what + " " + String.join("; ", problems), at);
+        }
+    }
+
+    private static void requireExactly(
+            OperationModel operation,
+            List<FieldModel> expected,
+            AggregateRootModel root,
+            List<String> problems) {
+        List<String> missing = new ArrayList<>();
+        for (FieldModel field : expected) {
+            if (operation.field(field.name()).filter(f -> sameShape(f, field)).isEmpty()) {
+                missing.add(field.name() + ": " + typeText(field));
+            }
+        }
+        if (!missing.isEmpty()) {
+            problems.add(
+                    "needs the fields of "
+                            + root.name()
+                            + " with the same types: "
+                            + String.join(", ", missing));
+        }
+        List<String> extra =
+                operation.fields().stream()
+                        .map(FieldModel::name)
+                        .filter(name -> expected.stream().noneMatch(f -> f.name().equals(name)))
+                        .toList();
+        if (!extra.isEmpty()) {
+            problems.add(
+                    "has fields its generated body would ignore ("
+                            + String.join(", ", extra)
+                            + "); remove crud to write the body with TDD");
+        }
+    }
+
+    private static void requireIdentity(
+            OperationModel operation,
+            FieldModel identity,
+            AggregateRootModel root,
+            List<String> problems) {
+        if (operation.field(identity.name()).filter(f -> sameShape(f, identity)).isEmpty()) {
+            problems.add(
+                    "needs a field '"
+                            + identity.name()
+                            + ": "
+                            + identity.type().javaName()
+                            + "' matching the identity of "
+                            + root.name());
+        }
+    }
+
+    private static void requireVoid(OperationModel operation, List<String> problems) {
+        if (operation.returns().isPresent()) {
+            problems.add("returns nothing (Void)");
+        }
+    }
+
+    private static boolean sameShape(FieldModel a, FieldModel b) {
+        return a.name().equals(b.name())
+                && a.type().equals(b.type())
+                && a.nullable() == b.nullable();
+    }
+
+    private static boolean isUuid(FieldModel field) {
+        return field.type() instanceof TypeRef.Scalar(var scalar)
+                && scalar == io.github.escipion48.hexforge.model.ScalarType.UUID;
+    }
+
+    private static String typeText(FieldModel field) {
+        return field.type().javaName() + (field.nullable() ? "?" : "");
     }
 
     // ---- endpoints ------------------------------------------------------------------------

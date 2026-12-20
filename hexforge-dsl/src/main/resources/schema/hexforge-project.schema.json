@@ -21,6 +21,10 @@
       "description": "Fully qualified type of the authenticated principal, used as the type of 'requester' fields.",
       "type": "string",
       "pattern": "^[a-z][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\\.[A-Z][A-Za-z0-9_]*$"
+    },
+    "lombok": {
+      "description": "Generated classes use Lombok @Getter and @RequiredArgsConstructor instead of explicit code (default false).",
+      "type": "boolean"
     }
   }
 }

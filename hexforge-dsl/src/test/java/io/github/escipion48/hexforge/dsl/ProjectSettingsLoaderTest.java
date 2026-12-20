@@ -19,7 +19,15 @@ class ProjectSettingsLoaderTest {
         Loaded<ProjectSettings> loaded = loader.load("project.yaml", "basePackage: com.example\n");
 
         assertThat(loaded.value())
-                .contains(new ProjectSettings("com.example", 27, Optional.empty()));
+                .contains(new ProjectSettings("com.example", 27, Optional.empty(), false));
+    }
+
+    @Test
+    void shouldEnableLombokWhenSettingsAskForIt() {
+        Loaded<ProjectSettings> loaded =
+                loader.load("project.yaml", "basePackage: com.example\nlombok: true\n");
+
+        assertThat(loaded.value().orElseThrow().lombok()).isTrue();
     }
 
     @Test

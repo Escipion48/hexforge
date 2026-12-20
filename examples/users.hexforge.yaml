@@ -1,6 +1,5 @@
 # yaml-language-server: $schema=../hexforge-dsl/src/main/resources/schema/hexforge-module.schema.json
-# TrainFyre's users module: aggregate with ownership rules. Mirrors the real module, so it is the
-# input of the fidelity check (docs/TESTING.md).
+# Users: an aggregate with ownership rules, sensitive fields and types of other modules (security).
 hexforge: 1
 module: users
 displayName: Users
@@ -17,7 +16,7 @@ valueObject:
     fields:
       username: String
       alertSubscriptions: List<AlertSubscription>
-      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+      roles: Set<ext:com.example.app.security.domain.Role>
 
 aggregateRoot:
   User:
@@ -26,7 +25,7 @@ aggregateRoot:
     fields:
       username: { type: String, notBlank: true }
       password: { type: String, notBlank: true, sensitive: true }
-      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+      roles: Set<ext:com.example.app.security.domain.Role>
       alertSubscriptions: List<AlertSubscription>
     behaviors:
       - addAlertSubscription(AlertSubscription subscription)
@@ -37,19 +36,19 @@ aggregateRoot:
 service:
   UserAccessPolicy:
     methods:
-      - static void assertCanManage(ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser requester, UUID targetUserId)
+      - static void assertCanManage(ext:com.example.app.security.domain.AuthenticatedUser requester, UUID targetUserId)
 
 command:
   CreateUser:
+    # no crud: hashing the password and choosing the initial roles are business logic -> TDD
     fields:
       username: { type: String, notBlank: true }
       password: { type: String, notBlank: true, sensitive: true }
     returns: UUID
-    crud: create
   UpdateUser:
     # no crud: ownership and partial updates are business logic -> TDD
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
       username: String?
       password: { type: "String?", sensitive: true }
@@ -58,20 +57,20 @@ command:
     throws: [UserAccessDenied]
   DeleteUser:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
     throws: [UserAccessDenied]
   Login:
     fields:
       username: { type: String, notBlank: true }
       password: { type: String, notBlank: true, sensitive: true }
-    returns: ext:es.codeurjc.students.trainfyre.security.domain.AccessToken
+    returns: ext:com.example.app.security.domain.AccessToken
     throws: [InvalidCredentials]
 
 queryModel:
   GetUserById:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
     returns: UserDetails
     throws: [UserAccessDenied]

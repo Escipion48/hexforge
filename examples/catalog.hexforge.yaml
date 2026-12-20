@@ -21,14 +21,6 @@ aggregateRoot:
       description: String?
       price: Money
       status: ProductStatus
-      variants: List<Variant>
-
-entity:
-  Variant:
-    identity: { sku: String }
-    fields:
-      color: { type: String, notBlank: true }
-      stock: { type: int, min: 0 }
 
 command:
   CreateProduct:
@@ -36,6 +28,7 @@ command:
       name: { type: String, notBlank: true, size: { max: 120 } }
       description: String?
       price: Money
+      status: ProductStatus
     returns: UUID
     crud: create
   UpdateProduct:

@@ -55,7 +55,8 @@ public final class ProjectSettingsLoader {
                 new ProjectSettings(
                         root.path("basePackage").asText(),
                         root.path("java").asInt(ProjectSettings.DEFAULT_JAVA_VERSION),
-                        Optional.ofNullable(principal).map(JsonNode::asText)),
+                        Optional.ofNullable(principal).map(JsonNode::asText),
+                        root.path("lombok").asBoolean(false)),
                 List.of());
     }
 }

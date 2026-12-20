@@ -11,7 +11,7 @@ Two kinds of keys:
 - **jMolecules keys**: named exactly after the jMolecules annotation they produce (`aggregateRoot`, `valueObject`, `command`, `secondaryPort`...).
 - **Extension keys**: concepts jMolecules has no annotation for (`endpoints`, `access`, `persistence`, `crud`, `kit`). They never produce a jMolecules annotation.
 
-Reference modules: [`examples/`](../examples) (`users` mirrors TrainFyre, `catalog` is pure CRUD, `notes` has no CRUD and has events).
+Reference modules: [`examples/`](../examples) (`users` has ownership rules and sensitive fields, `catalog` is pure CRUD, `notes` has no CRUD and has events).
 
 ## jMolecules mapping
 
@@ -51,7 +51,7 @@ Type expressions, used in fields, `identity`, `returns` and signatures:
 - Declared types: any `valueObject`, `entity` or `domainEvent` of this module. The `aggregateRoot` is a type too, but only in `returns` and signatures: fields reference it by its identity.
 - Collections: `List<T>`, `Set<T>`, nestable. Primitive elements are boxed (`Set<long>` is `Set<Long>`).
 - Paging (the project's `common` types created by `hexforge init`): `Pageable` only as a `queryModel` field; `PagedResponse<T>` and `SliceResponse<T>` only as a `queryModel`'s `returns`.
-- External: `ext:<fully.qualified.Type>` for types of other modules or libraries (e.g. `ext:java.time.DayOfWeek`, `ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser`). Package in lower case, class in PascalCase.
+- External: `ext:<fully.qualified.Type>` for types of other modules or libraries (e.g. `ext:java.time.DayOfWeek`, `ext:com.example.app.security.domain.AuthenticatedUser`). Package in lower case, class in PascalCase.
 - Nullable: suffix `?` on the whole type (`String?`, `List<Comment>?`), never inside a type argument; everything else gets `Objects.requireNonNull`. In YAML flow style (`{ ... }`) quote it, because `? ` is YAML syntax there: `{ id: "UUID?" }`. Block style needs no quotes: `password: String?`.
 
 ## Fields
@@ -75,7 +75,7 @@ Constraints are structural only, no business rules. They become checks in compac
 | `size: { min, max }` | `String`, `List`, `Set` | inclusive length / size bounds; either may be omitted |
 | `pattern` | `String` | Java regular expression the value must match |
 
-`sensitive: true` (any type) marks a value that generated code never prints: records mask it in `toString()` (`password=****`, as in TrainFyre) and generated logs and error messages leave it out. Use it for passwords, tokens and secrets.
+`sensitive: true` (any type) marks a value that generated code never prints: records mask it in `toString()` (`password=****`) and generated logs and error messages leave it out. Use it for passwords, tokens and secrets.
 
 ```yaml
 password: { type: String, notBlank: true, sensitive: true }
@@ -116,6 +116,7 @@ methods:
 | `secondaryPort` | `aggregate` (required), `kit`, `persistence` |
 | `primaryAdapter` | `kit` (required), `path`, `endpoints` |
 
+The pure CRUD case is [`examples/catalog.hexforge.yaml`](../examples/catalog.hexforge.yaml).
 Command and query names are given without suffix: `CreateUser` generates `CreateUserCommand`, `CreateUserUseCase` and `CreateUserService`; `GetUserById` generates `GetUserByIdQuery`, `GetUserByIdUseCase`, `GetUserByIdService`.
 
 ## Extension keys
@@ -137,14 +138,16 @@ Command and query names are given without suffix: `CreateUser` generates `Create
 | `finders` | `persistence` | `name: { by: [fields], returns: optional \| list \| exists }`; names start with `findBy`, `findAllBy` or `existsBy` |
 | `exposed` | `domainEvent` | exposed through a Spring Modulith `@NamedInterface` |
 
-What each `crud` value needs (rule `crud-shape`), so the generated body never guesses:
+A `crud` operation carries exactly what its generated body uses (rule `crud-shape`): the body never guesses a value and never ignores an input. Fields are matched by name, type and nullability. Anything else, e.g. a `requester` for an ownership check, means the operation is business logic: leave `crud` out and write it with TDD.
 
-| crud | Needs |
-|---|---|
-| `create` | `returns` absent or the identity type (the new id) |
-| `read`, `update`, `delete` | a non-nullable field with the identity's name and type; `update` also needs `version: true` |
-| `list` | a `Pageable` field and `returns: PagedResponse<T>` |
-| `slice` | a `Pageable` field and `returns: SliceResponse<T>` |
+| crud | Fields | `returns` |
+|---|---|---|
+| `create` | every field of the aggregate (plus the identity when it is not a `UUID`, which is generated) | absent, or the identity type (the new id) |
+| `read` | only the identity | anything; the aggregate or a record value object built from its fields is mapped, other types get a `// hexforge: map manually` marker |
+| `update` | the identity plus fields of the aggregate to replace; needs `version: true` | absent |
+| `delete` | only the identity | absent |
+| `list` | only a `Pageable` | `PagedResponse<Aggregate>` |
+| `slice` | only a `Pageable` | `SliceResponse<Aggregate>` |
 
 Every `crud` needs an `aggregateRoot` and a `secondaryPort` storing it. `read`, `update` and `delete` add `<Aggregate>NotFoundException` to the module and to the use case's documented exceptions.
 
@@ -153,14 +156,15 @@ Every `crud` needs an `aggregateRoot` and a `secondaryPort` storing it. `read`, 
 `hexforge validate` and `generate` read the closest `.hexforge/project.yaml` above the module file (schema: `hexforge-project.schema.json`). `hexforge init` writes it (M5); until then it can be written by hand:
 
 ```yaml
-basePackage: es.codeurjc.students.trainfyre      # required
+basePackage: com.example.app      # required
 java: 27                                         # default 27
-securityPrincipal: es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+securityPrincipal: com.example.app.security.domain.AuthenticatedUser
+lombok: false                                    # default false (ADR-0010)
 ```
 
 Without it, `validate` still works and only skips the `requester-type` check.
 
-## Full example: TrainFyre `users`
+## Full example: `users`
 
 [`examples/users.hexforge.yaml`](../examples/users.hexforge.yaml), abridged:
 
@@ -181,7 +185,7 @@ valueObject:
     fields:
       username: String
       alertSubscriptions: List<AlertSubscription>
-      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+      roles: Set<ext:com.example.app.security.domain.Role>
 
 aggregateRoot:
   User:
@@ -190,7 +194,7 @@ aggregateRoot:
     fields:
       username: { type: String, notBlank: true }
       password: { type: String, notBlank: true, sensitive: true }
-      roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
+      roles: Set<ext:com.example.app.security.domain.Role>
       alertSubscriptions: List<AlertSubscription>
     behaviors:
       - addAlertSubscription(AlertSubscription subscription)
@@ -199,19 +203,19 @@ aggregateRoot:
 service:
   UserAccessPolicy:
     methods:
-      - static void assertCanManage(ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser requester, UUID targetUserId)
+      - static void assertCanManage(ext:com.example.app.security.domain.AuthenticatedUser requester, UUID targetUserId)
 
 command:
   CreateUser:
+    # no crud: hashing the password and choosing the initial roles are business logic -> TDD
     fields:
       username: { type: String, notBlank: true }
       password: { type: String, notBlank: true, sensitive: true }
     returns: UUID
-    crud: create
   UpdateUser:
     # no crud: ownership and partial updates are business logic -> TDD
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
       password: { type: "String?", sensitive: true }
     throws: [UserAccessDenied]
@@ -219,7 +223,7 @@ command:
 queryModel:
   GetUserById:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
     returns: UserDetails
     throws: [UserAccessDenied]
@@ -270,7 +274,7 @@ Diagnostics are printed like a compiler's, one per line: `file:line:column: erro
 | `finder-returns` | `existsBy` returns `exists`, `findAllBy` returns `list`, `findBy` returns `optional` or `list` |
 | `crud-requires-port` | `crud` needs an `aggregateRoot` and a `secondaryPort` for it |
 | `crud-requires-version` | `crud: update` needs `version: true` |
-| `crud-shape` | the operation has what its `crud` needs (table above) |
+| `crud-shape` | a `crud` operation has exactly the fields and `returns` its body uses (table above) |
 | `unknown-handles` | every `handles` names a `command` or `queryModel` |
 | `path-variable` | `{name}` path variables are valid, unique, balanced and fields of the handled command/query |
 | `endpoint-duplicate` | no two endpoints share method and path |

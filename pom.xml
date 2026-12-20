@@ -56,6 +56,16 @@
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+
+        <!-- SonarQube Cloud (analysis runs in CI, see .github/workflows/build.yml) -->
+        <sonar.organization>escipion48</sonar.organization>
+        <sonar.projectKey>Escipion48_hexforge</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <!-- one aggregated report, so classes used across modules count as covered -->
+        <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/hexforge-cli/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <!-- Java sources precompiled from JTE templates -->
+        <sonar.exclusions>target/generated-sources/**</sonar.exclusions>
         <spotless.version>3.12.0</spotless.version>
         <google-java-format.version>2.0.0</google-java-format.version>
     </properties>
@@ -169,6 +179,11 @@
                         <!-- jacoco agent + javac internals for google-java-format -->
                         <argLine>@{argLine} ${javac.exports}</argLine>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>${sonar-maven-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

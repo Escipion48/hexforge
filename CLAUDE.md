@@ -23,6 +23,7 @@ JDK 27 required. On Windows use `mvnw.cmd`.
 
 ```bash
 ./mvnw verify                                   # format check (Spotless), tests, JaCoCo (target/site/jacoco per module)
+./mvnw verify  # also writes the aggregated coverage hexforge-cli/target/site/jacoco-aggregate (what SonarQube reads)
 ./mvnw spotless:apply                           # format before committing; verify fails on unformatted code
 ./mvnw test -pl hexforge-cli -Dtest=HexforgeCliTest   # single module / class (Class#method for one test)
 ./mvnw -q -pl hexforge-cli -am package -DskipTests && java -jar hexforge-cli/target/hexforge-cli-0.1.0-SNAPSHOT-all.jar --help

@@ -57,3 +57,29 @@ jobs:
           name: hexforge-cli
           path: hexforge-cli/target/hexforge-cli-*-all.jar
           retention-days: 14
+
+  sonar:
+    # SonarQube Cloud: quality gate, maintainability and aggregated coverage.
+    # Skipped for pull requests from forks, which cannot read SONAR_TOKEN.
+    needs: verify
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # blame information for new-code detection
+      - name: Set up JDK 27
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+      - name: Analyze
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar

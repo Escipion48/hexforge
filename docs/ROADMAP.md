@@ -10,9 +10,9 @@ Progress is tracked as GitHub milestones and issues (one issue per task below).
 - [x] Code style: Spotless + google-java-format AOSP checked in `verify`, `.editorconfig`, `.gitattributes`
 - [x] GitHub Actions: build + unit tests (IT job with Docker comes with `hexforge-it` in M6)
 - [x] JaCoCo report per module
-- [ ] SonarQube Cloud project (optional, needs the author's account and a `SONAR_TOKEN` secret)
+- [x] SonarQube Cloud analysis in CI (organization `escipion48`, aggregated JaCoCo coverage; needs the `SONAR_TOKEN` secret)
 - [x] `CLAUDE.md`, `CHANGELOG.md`
-- [ ] License (author's choice)
+- [x] License: Apache-2.0
 - [x] `hexforge --version` / `--help` as a smoke test of the CLI pipeline
 
 **Done when** `./mvnw verify` is green on CI with empty modules.

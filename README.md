@@ -45,3 +45,9 @@ See [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
 - Java 27 to build and run hexforge. The Java version of generated projects is a property (`init --java`), 27 by default.
 - Maven 3.9+.
+
+## License
+
+hexforge is licensed under the [Apache License 2.0](LICENSE).
+
+The code hexforge generates in your project is yours: it is output of the tool, not a copy of hexforge, and you may license it however you want.

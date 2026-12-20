@@ -11,6 +11,15 @@
 
     <name>hexforge</name>
     <description>Deterministic generator of hexagonal modular-monolith module skeletons for Spring Boot</description>
+    <url>https://github.com/Escipion48/hexforge</url>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
 
     <modules>
         <module>hexforge-model</module>

@@ -7,7 +7,7 @@ hexforge: a deterministic generator of hexagonal modular-monolith module skeleto
 - Claude implements hexforge autonomously (this is not a thesis project; there is no author-only production code rule here). TDD is still the default: test first for DSL rules, writer behaviour and templates (golden tests).
 - The author reviews two things before they are considered done: changes to the language (`docs/DSL.md`, the JSON Schema) and changes to templates, because they encode the standard.
 - hexforge is a general tool: anyone must be able to go from nothing to a complete product with it and its docs alone. The standard is `docs/` (mainly `GENERATED_CODE.md` and `TESTING.md`), and it is normative. Never mention TrainFyre, its packages or its types in docs, examples, templates, code or tests.
-- TrainFyre's backend (`D:\Jetbrains\IntelliJ IDEA\2026-TrainFyre\backend\TrainFyre`) is where the standard was derived from, not a parent project. Read it for ideas when a doc is silent, then write the decision into the docs in general terms. When the docs and TrainFyre disagree, the docs win.
+- The project the standard was derived from (local path in `CLAUDE.local.md`, not versioned) is a source of ideas, not a parent project. Read it for ideas when a doc is silent, then write the decision into the docs in general terms. When the docs and that project disagree, the docs win.
 - Decisions that change the design get an ADR in `docs/adr/`.
 
 ## Conventions

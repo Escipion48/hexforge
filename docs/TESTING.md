@@ -1,0 +1,34 @@
+# Testing
+
+Two different things: tests **of** hexforge and tests hexforge **generates**.
+
+## Tests of hexforge
+
+| Level | What | Tooling |
+|---|---|---|
+| Unit | DSL parsing and validation (one test per rule, parameterized invalid cases), type resolution, naming, writer behaviour | JUnit 5, AssertJ |
+| Template | each template renders the expected text for a small model | JUnit 5 |
+| Golden | `src/test/resources/golden/<case>/input.hexforge.yaml` → `expected/**` byte-for-byte. Update with `-Dhexforge.golden.update=true`, reviewed in the diff. | JUnit 5 dynamic tests |
+| Sample project (IT) | `hexforge init` + `generate` of 3 reference modules into a temp Maven project, then `mvn verify` on it: compiles, ArchUnit, jMolecules rules, `ApplicationModules.verify()`, generated tests (PostgreSQL via Testcontainers) | `hexforge-it`, Maven Invoker or ProcessBuilder, Docker |
+| Fidelity | regenerate TrainFyre `users` from its YAML and diff against the real module; differences must be listed in GENERATED_CODE.md | manual script, run per release |
+
+Reference modules for golden and IT: `users` (aggregate + entity + ownership), `catalog` (pure CRUD, list/slice), `notes` (commands without CRUD, events).
+
+Coverage target for hexforge itself: 90 % lines, 100 % of DSL validation rules.
+
+## Tests hexforge generates
+
+Conventions follow TrainFyre's `/tests` skill: package-private `{Class}Test`, `should[Behaviour]When[Condition]`, one requirement per test, parameterized cases with readable names, AssertJ, Arrange-Act-Assert, suffixes `IntegrationTest` / `E2ETest` for Docker tests.
+
+| Target | Generated test | Content |
+|---|---|---|
+| value objects, commands, queries, requests | `XTest` | parameterized null/blank/constraint cases, equality for records |
+| aggregate/entity | `XTest` | `create(...)` null/constraint checks; empty section for `behaviors` |
+| CRUD service | `XServiceTest` | against `InMemoryXPort` (generated test fixture): create stores the aggregate and returns its id; read returns or throws not-found; delete removes; list paginates |
+| non-CRUD service | `XServiceTest` | fixture only (fake port, service in `@BeforeEach`), no test methods |
+| test data | `XTestBuilder` | for aggregates/entities with 3+ fields |
+| controller | `XControllerTest` | MockMvc standalone: status codes per endpoint, request validation → 400, exception → ProblemDetail |
+| JPA adapter | `XJPARepositoryIntegrationTest` | Testcontainers PostgreSQL: save/find round trip, finders, delete, optimistic locking |
+| access rules | `XAccessRulesTest` | each endpoint's access level |
+
+Generated tests must pass on a freshly generated module with zero edits. Coverage of generated non-TDD code: >= 90 %.

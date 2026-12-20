@@ -1,0 +1,83 @@
+# Roadmap
+
+Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enough to scaffold a module like TrainFyre `users`.
+
+## M0. Bootstrap (1 day)
+
+- [ ] Maven multi-module build (Java 27, `maven-enforcer` for Java/Maven versions), modules from ARCHITECTURE.md
+- [ ] Code style: palantir-java-format check in build, `.editorconfig`
+- [ ] GitHub Actions: build + unit tests; IT job with Docker
+- [ ] JaCoCo; SonarQube Cloud project (optional)
+- [ ] `CLAUDE.md`, `CHANGELOG.md`, license
+
+**Done when** `./mvnw verify` is green on CI with empty modules.
+
+## M1. Language (3 days)
+
+- [ ] `hexforge-module.schema.json` covering DSL.md
+- [ ] `ModuleSpec` records + Jackson YAML parsing
+- [ ] Resolution to `ModuleModel` (types, `ext:` types, defaults, naming)
+- [ ] Semantic validation rules (DSL.md, "Validation rules"), each with tests
+- [ ] `hexforge validate` command with readable diagnostics (file, line, message)
+- [ ] Reference YAMLs: `users`, `catalog`, `notes`
+
+**Done when** the three reference files validate and each invalid case of the test suite reports the right diagnostic.
+
+## M2. Core generation: domain and application (4 days)
+
+- [ ] JTE setup (precompiled, plain text) + formatter + deterministic plan
+- [ ] Templates: aggregate, entity, value object (record/enum), domain event, domain service, exceptions, `package-info`s
+- [ ] Templates: use case, command, query, service (CRUD bodies + TDD bodies), secondary port
+- [ ] Create-only writer, dry-run, manifest
+- [ ] `hexforge generate` without kits
+- [ ] Golden tests for the three reference modules (domain + application)
+
+**Done when** generated domain/application code compiles in a sample project together with hand-written stubs for infrastructure.
+
+## M3. Kits `rest` and `jpa` (4 days)
+
+- [ ] `AdapterKit` SPI + `ServiceLoader`
+- [ ] `rest`: controller, requests (Bean Validation, `toCommand`), responses (`from`), exception handler, access rules
+- [ ] `jpa`: JPA entities (+ children, embeddables), Spring Data repository, port adapter with optimistic locking, Liquibase changeset
+- [ ] Mapping-limit detection and `// hexforge: map manually` markers in the report
+- [ ] Golden tests for both kits
+
+## M4. Generated tests (3 days)
+
+- [ ] Test templates from TESTING.md (value objects, commands, CRUD services with fake ports, controllers, JPA IT, access rules, test builders)
+- [ ] Empty logic test classes with fixtures
+
+**Done when** a generated module's tests are green with zero edits and cover >= 90 % of generated non-TDD code.
+
+## M5. `hexforge init` (2 days)
+
+- [ ] `common` types, architecture tests, Modulith documentation test, Liquibase master changelog, `ModuleAccessRules` + security wiring
+- [ ] `.hexforge/project.yaml`
+- [ ] Printed pom fragment (dependencies and BOMs)
+
+## M6. Integration and release 0.1.0 (2-3 days)
+
+- [ ] `hexforge-it`: init + generate 3 modules in a temp project + `mvn verify`
+- [ ] Maven plugin goals
+- [ ] JBang catalog entry (`jbang hexforge@<user>`)
+- [ ] Fidelity check against TrainFyre `users`; document differences
+- [ ] README usage guide; tag `v0.1.0`
+
+**MVP done when** a new module goes from YAML to green `mvn verify` in under a minute, and the TrainFyre `users` diff contains only business logic and documented differences.
+
+## After the MVP
+
+| Milestone | Content |
+|---|---|
+| M7 | `hexforge add use-case` (new files + insertion at `// hexforge:` markers, refuses if the manifest hash shows a manual change there without markers); kits `event-listener`, `event-publisher` |
+| M8 | kits `s3`, `mongo`, `scheduled` |
+| M9 | OpenAPI fragment per module generated from `endpoints` (contract test against springdoc output) |
+| M10 | TypeScript API types for a frontend (`openapi-typescript`) |
+| M11 | MCP server / Claude Code skill: phase 1 assistant drafts and validates the YAML, then calls `generate` |
+| M12 | `hexforge doctor`: checks a project against the standard (missing `package-info`, wrong packages, untouched TDD markers) |
+
+## Open questions
+
+1. Multiple aggregates per module: MVP allows one; decide after using it on a real second module.
+2. Insertion into existing files (M7): markers vs. a Java AST (OpenRewrite). Markers first; OpenRewrite if markers prove brittle.
+3. Distribution: Maven Central (needs a group id and signing) or GitHub Packages + JBang only.

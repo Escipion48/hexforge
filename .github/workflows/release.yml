@@ -1,0 +1,59 @@
+name: release
+
+# Publishes a GitHub Release with the runnable jar when a version tag is pushed.
+# See docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up JDK 27
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - name: Check the tag matches the project version
+        run: |
+          version=$(./mvnw -q -B help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match project version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify and package
+        run: ./mvnw -B verify
+      - name: Smoke test the CLI jar
+        run: |
+          java -jar "hexforge-cli/target/hexforge-cli-$VERSION-all.jar" --version
+          java -jar "hexforge-cli/target/hexforge-cli-$VERSION-all.jar" validate examples/*.hexforge.yaml
+      - name: Prepare assets and release notes
+        run: |
+          mkdir dist
+          cp "hexforge-cli/target/hexforge-cli-$VERSION-all.jar" "dist/hexforge-$VERSION.jar"
+          (cd dist && sha256sum "hexforge-$VERSION.jar" > "hexforge-$VERSION.jar.sha256")
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { print }
+          ' CHANGELOG.md > dist/notes.md
+          if [ ! -s dist/notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for [$VERSION]"
+            exit 1
+          fi
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/hexforge-$VERSION.jar" "dist/hexforge-$VERSION.jar.sha256" \
+            --title "hexforge $VERSION" \
+            --notes-file dist/notes.md \
+            --verify-tag

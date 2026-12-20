@@ -38,6 +38,7 @@ See [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How hexforge itself is built |
 | [TESTING](docs/TESTING.md) | Tests of the generator and tests it generates |
 | [ROADMAP](docs/ROADMAP.md) | Milestones, tasks and definition of done |
+| [RELEASING](docs/RELEASING.md) | How a version is tagged and published |
 | [adr/](docs/adr) | Architecture decision records |
 
 ## Requirements (planned)

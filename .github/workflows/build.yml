@@ -8,9 +8,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows too: the author works on it and paths/separators differ.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - name: Set up JDK 27
@@ -21,10 +33,22 @@ jobs:
           cache: maven
       - name: Verify (format, unit tests, coverage)
         run: ./mvnw -B verify
+      - name: Smoke test the CLI jar
+        run: |
+          jar=$(ls hexforge-cli/target/hexforge-cli-*-all.jar)
+          java -jar "$jar" --version
+          java -jar "$jar" validate examples/*.hexforge.yaml
       - name: Upload coverage reports
-        if: always()
+        if: always() && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: jacoco
           path: '**/target/site/jacoco/'
           if-no-files-found: ignore
+      - name: Upload CLI jar
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hexforge-cli
+          path: hexforge-cli/target/hexforge-cli-*-all.jar
+          retention-days: 14

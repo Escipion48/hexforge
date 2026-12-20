@@ -25,13 +25,16 @@ import org.junit.jupiter.api.TestFactory;
 
 /**
  * Generates every reference module of {@code examples/} and compares the plan byte for byte with
- * {@code src/test/resources/golden/<case>/expected}. Run with {@code -Dhexforge.golden.update=true}
- * to rewrite the expected files, then review the diff (docs/TESTING.md).
+ * {@code src/test/resources/golden/<case>} (see {@link #goldenPath}). Run with {@code
+ * -Dhexforge.golden.update=true} to rewrite the expected files, then review the diff
+ * (docs/TESTING.md).
  */
 class GoldenTest {
 
     private static final Path EXAMPLES = Path.of("..", "examples");
     private static final Path GOLDEN = Path.of("src", "test", "resources", "golden");
+    private static final String JAVA = "src/main/java/";
+    private static final String RESOURCES = "src/main/resources/";
     private static final boolean UPDATE = Boolean.getBoolean("hexforge.golden.update");
 
     /** Case name, module file and settings overrides. */
@@ -66,9 +69,9 @@ class GoldenTest {
                         golden.lombok());
         Map<String, String> actual = new TreeMap<>();
         for (GeneratedFile file : generator.generate(module(golden, settings), settings).files()) {
-            actual.put(file.path(), file.content());
+            actual.put(goldenPath(file.path()), file.content());
         }
-        Path expectedRoot = GOLDEN.resolve(golden.name()).resolve("expected");
+        Path expectedRoot = GOLDEN.resolve(golden.name());
         if (UPDATE) {
             rewrite(expectedRoot, actual);
         }
@@ -103,6 +106,20 @@ class GoldenTest {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    /**
+     * Where a generated file is kept: Java sources without {@code src/main/java/}, resources under
+     * {@code resources/}. Short paths keep a Windows checkout under its 260-character limit.
+     */
+    static String goldenPath(String path) {
+        if (path.startsWith(JAVA)) {
+            return path.substring(JAVA.length());
+        }
+        if (path.startsWith(RESOURCES)) {
+            return "resources/" + path.substring(RESOURCES.length());
+        }
+        return path;
     }
 
     private static void rewrite(Path root, Map<String, String> files) {

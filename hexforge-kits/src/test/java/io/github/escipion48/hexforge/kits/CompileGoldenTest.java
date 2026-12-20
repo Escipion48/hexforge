@@ -53,10 +53,7 @@ class CompileGoldenTest {
         try (StandardJavaFileManager files =
                 compiler.getStandardFileManager(diagnostics, Locale.ROOT, null)) {
             List<Path> sources =
-                    Stream.concat(
-                                    javaFiles(GOLDEN.resolve(golden).resolve("expected")),
-                                    javaFiles(SUPPORT))
-                            .toList();
+                    Stream.concat(javaFiles(GOLDEN.resolve(golden)), javaFiles(SUPPORT)).toList();
             compiled =
                     compiler.getTask(
                                     output,

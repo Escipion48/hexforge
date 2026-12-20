@@ -1,6 +1,6 @@
 # Roadmap
 
-Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enough to scaffold a module like TrainFyre `users`.
+Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enough to scaffold a typical module such as `examples/users`.
 
 ## M0. Bootstrap (1 day)
 
@@ -29,12 +29,12 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 ## M2. Core generation: domain and application (4 days)
 
-- [ ] JTE setup (precompiled, plain text) + formatter + deterministic plan
-- [ ] Templates: aggregate, entity, value object (record/enum), domain event, domain service, exceptions, `package-info`s
+- [x] JTE setup (precompiled, plain text) + formatter + deterministic plan
+- [ ] Templates: aggregate, entity, value object (record/enum), domain event, domain service, exceptions, `package-info`s (done: value objects, events, exceptions, module `package-info`)
 - [ ] Templates: use case, command, query, service (CRUD bodies + TDD bodies), secondary port
 - [ ] Create-only writer, dry-run, manifest
 - [ ] `hexforge generate` without kits
-- [ ] Golden tests for the three reference modules (domain + application)
+- [ ] Golden tests for the three reference modules (domain + application) (harness done, `users-lombok` case included)
 
 **Done when** generated domain/application code compiles in a sample project together with hand-written stubs for infrastructure.
 
@@ -42,7 +42,7 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 - [ ] `AdapterKit` SPI + `ServiceLoader`
 - [ ] `rest`: controller, requests (Bean Validation, `toCommand`), responses (`from`), exception handler, access rules
-- [ ] `rest` kit option: path variables bound from the authenticated principal (TrainFyre `/me` routes, e.g. `GET /me` handled by `GetUserById` with `id = requester.id()`). Endpoint key owned by the kit, not by the core language; the principal accessor (`id()`) comes from `.hexforge/project.yaml`. Until then `/me` routes are a documented fidelity difference.
+- [ ] `rest` kit option: path variables bound from the authenticated principal (`/me` routes, e.g. `GET /me` handled by `GetUserById` with `id = requester.id()`). Endpoint key owned by the kit, not by the core language; the principal accessor (`id()`) comes from `.hexforge/project.yaml`. Until then `/me` routes are written by hand.
 - [ ] `jpa`: JPA entities (+ children, embeddables), Spring Data repository, port adapter with optimistic locking, Liquibase changeset
 - [ ] Mapping-limit detection and `// hexforge: map manually` markers in the report
 - [ ] Golden tests for both kits
@@ -56,19 +56,21 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 ## M5. `hexforge init` (2 days)
 
-- [ ] `common` types, architecture tests, Modulith documentation test, Liquibase master changelog, `ModuleAccessRules` + security wiring
+- [ ] `common` types, architecture tests, Modulith documentation test, Liquibase master changelog
+- [ ] Security kernel: `AuthenticatedUser`, `Role`, `ModuleAccessRules`, `SecurityFilterChain` (ADR-0011)
+- [ ] Empty directory: complete runnable project (`pom.xml`, `Application`, `application.yaml`, `compose.yaml` with PostgreSQL)
+- [ ] Existing project: hexforge files only + printed pom fragment
 - [ ] `.hexforge/project.yaml`
-- [ ] Printed pom fragment (dependencies and BOMs)
 
 ## M6. Integration and release 0.1.0 (2-3 days)
 
 - [ ] `hexforge-it`: init + generate 3 modules in a temp project + `mvn verify`
 - [ ] Maven plugin goals
 - [ ] JBang catalog entry (`jbang hexforge@<user>`)
-- [ ] Fidelity check against TrainFyre `users`; document differences
+- [ ] Fidelity check (maintainers): regenerate a hand-written reference module and confirm the diff is only business logic or a documented choice
 - [ ] README usage guide; tag `v0.1.0`
 
-**MVP done when** a new module goes from YAML to green `mvn verify` in under a minute, and the TrainFyre `users` diff contains only business logic and documented differences.
+**MVP done when** a new module goes from YAML to green `mvn verify` in under a minute, and the fidelity diff contains only business logic and documented choices.
 
 ## After the MVP
 

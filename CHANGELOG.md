@@ -10,9 +10,14 @@ All notable changes to hexforge are documented here. Format: [Keep a Changelog](
 - `hexforge --version` and `--help`.
 - M1 language: JSON Schemas for modules and `.hexforge/project.yaml`, YAML parsing with line/column positions, resolution to `ModuleModel`, 29 semantic rules with stable codes (DSL.md), `hexforge validate`, reference modules in `examples/` (`users`, `catalog`, `notes`).
 - Language: `sensitive: true` on fields (masked in `toString`, never logged).
+- Settings: `lombok: true|false` in `.hexforge/project.yaml` (default false, ADR-0010).
+- M2 (in progress): engine pipeline with precompiled JTE templates, google-java-format and deterministic plans; templates for module `package-info`, value objects, domain events and exceptions; golden tests (`-Dhexforge.golden.update=true`).
 - Language: Java-like signatures for `behaviors`/`methods`, required `identity` on entities, paging types (`Pageable`, `PagedResponse<T>`, `SliceResponse<T>`), aggregate root allowed in `returns`, `crud` per kind (commands: create/update/delete, queries: read/list/slice), finder `returns`.
 
 ### Changed
+- hexforge is a general tool: docs and examples no longer depend on the project the standard was derived from (base package `com.example.app`); `GENERATED_CODE.md` is the normative standard, now with the exact shape of domain and application code.
+- `crud-shape` is strict: a `crud` operation carries exactly the fields and `returns` its generated body uses (an ignored `requester` would skip an ownership rule).
+- `init` (M5) will create a complete project in an empty directory with a minimal security kernel (ADR-0011).
 - CI runs on Ubuntu and Windows and smoke-tests the CLI jar; `release.yml` publishes a GitHub Release (jar + SHA-256 + changelog notes) for `vX.Y.Z` tags; Dependabot for Maven and Actions.
 
 ### Fixed

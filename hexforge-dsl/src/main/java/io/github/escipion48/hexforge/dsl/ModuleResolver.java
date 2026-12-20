@@ -216,7 +216,8 @@ final class ModuleResolver {
                                 identity.name(),
                                 new TypeRef.External("unresolved.Identity"),
                                 false,
-                                Constraints.NONE));
+                                Constraints.NONE,
+                                false));
     }
 
     private List<MethodModel> methods(List<SignatureSpec> specs, boolean staticAllowed) {
@@ -280,7 +281,8 @@ final class ModuleResolver {
                         field.name(),
                         parsed.type(),
                         parsed.nullable(),
-                        constraints(field, parsed.type())));
+                        constraints(field, parsed.type()),
+                        field.sensitive()));
     }
 
     private Optional<TypeRef> returns(String text, Usage usage, SourceLocation at) {

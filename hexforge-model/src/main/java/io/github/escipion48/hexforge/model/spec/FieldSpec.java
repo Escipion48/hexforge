@@ -15,11 +15,12 @@ public record FieldSpec(
         Long sizeMin,
         Long sizeMax,
         String pattern,
+        boolean sensitive,
         SourceLocation at) {
 
     /** A field written in shorthand form, without constraints. */
     public static FieldSpec of(String name, String type, SourceLocation at) {
-        return new FieldSpec(name, type, false, null, null, null, null, null, at);
+        return new FieldSpec(name, type, false, null, null, null, null, null, false, at);
     }
 
     public boolean hasSize() {

@@ -170,6 +170,7 @@ final class ModuleSpecReader {
                                 number(size.get("min")),
                                 number(size.get("max")),
                                 text(value.get("pattern")),
+                                value.path("sensitive").asBoolean(false),
                                 at));
             }
         }

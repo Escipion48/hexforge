@@ -42,6 +42,7 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 
 - [ ] `AdapterKit` SPI + `ServiceLoader`
 - [ ] `rest`: controller, requests (Bean Validation, `toCommand`), responses (`from`), exception handler, access rules
+- [ ] `rest` kit option: path variables bound from the authenticated principal (TrainFyre `/me` routes, e.g. `GET /me` handled by `GetUserById` with `id = requester.id()`). Endpoint key owned by the kit, not by the core language; the principal accessor (`id()`) comes from `.hexforge/project.yaml`. Until then `/me` routes are a documented fidelity difference.
 - [ ] `jpa`: JPA entities (+ children, embeddables), Spring Data repository, port adapter with optimistic locking, Liquibase changeset
 - [ ] Mapping-limit detection and `// hexforge: map manually` markers in the report
 - [ ] Golden tests for both kits

@@ -25,7 +25,7 @@ aggregateRoot:
     version: true
     fields:
       username: { type: String, notBlank: true }
-      password: { type: String, notBlank: true }
+      password: { type: String, notBlank: true, sensitive: true }
       roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
       alertSubscriptions: List<AlertSubscription>
     behaviors:
@@ -43,7 +43,7 @@ command:
   CreateUser:
     fields:
       username: { type: String, notBlank: true }
-      password: { type: String, notBlank: true }
+      password: { type: String, notBlank: true, sensitive: true }
     returns: UUID
     crud: create
   UpdateUser:
@@ -52,7 +52,7 @@ command:
       requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
       id: UUID
       username: String?
-      password: String?
+      password: { type: "String?", sensitive: true }
       alertSubscriptionListToAdd: List<AlertSubscription>?
       alertSubscriptionListToDelete: List<AlertSubscription>?
     throws: [UserAccessDenied]
@@ -64,7 +64,7 @@ command:
   Login:
     fields:
       username: { type: String, notBlank: true }
-      password: { type: String, notBlank: true }
+      password: { type: String, notBlank: true, sensitive: true }
     returns: ext:es.codeurjc.students.trainfyre.security.domain.AccessToken
     throws: [InvalidCredentials]
 

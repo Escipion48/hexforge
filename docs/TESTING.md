@@ -12,7 +12,7 @@ Two different things: tests **of** hexforge and tests hexforge **generates**.
 | Sample project (IT) | `hexforge init` + `generate` of 3 reference modules into a temp Maven project, then `mvn verify` on it: compiles, ArchUnit, jMolecules rules, `ApplicationModules.verify()`, generated tests (PostgreSQL via Testcontainers) | `hexforge-it`, Maven Invoker or ProcessBuilder, Docker |
 | Fidelity | regenerate TrainFyre `users` from its YAML and diff against the real module; differences must be listed in GENERATED_CODE.md | manual script, run per release |
 
-Reference modules for golden and IT: `users` (aggregate + entity + ownership), `catalog` (pure CRUD, list/slice), `notes` (commands without CRUD, events).
+Reference modules for golden and IT: `users` (mirrors TrainFyre: ownership, `ext:` types, sensitive fields; it has no `@Entity`), `catalog` (pure CRUD, list/slice, an entity with a non-UUID identity), `notes` (commands without CRUD, an entity, events). Together they cover every element of the language.
 
 Coverage target for hexforge itself: 90 % lines, 100 % of DSL validation rules.
 

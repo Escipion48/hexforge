@@ -75,6 +75,12 @@ Constraints are structural only, no business rules. They become checks in compac
 | `size: { min, max }` | `String`, `List`, `Set` | inclusive length / size bounds; either may be omitted |
 | `pattern` | `String` | Java regular expression the value must match |
 
+`sensitive: true` (any type) marks a value that generated code never prints: records mask it in `toString()` (`password=****`, as in TrainFyre) and generated logs and error messages leave it out. Use it for passwords, tokens and secrets.
+
+```yaml
+password: { type: String, notBlank: true, sensitive: true }
+```
+
 Field names are camelCase (`^[a-z][A-Za-z0-9]*$`) and not Java keywords.
 
 ## Signatures
@@ -183,7 +189,7 @@ aggregateRoot:
     version: true
     fields:
       username: { type: String, notBlank: true }
-      password: { type: String, notBlank: true }
+      password: { type: String, notBlank: true, sensitive: true }
       roles: Set<ext:es.codeurjc.students.trainfyre.security.domain.Role>
       alertSubscriptions: List<AlertSubscription>
     behaviors:
@@ -199,7 +205,7 @@ command:
   CreateUser:
     fields:
       username: { type: String, notBlank: true }
-      password: { type: String, notBlank: true }
+      password: { type: String, notBlank: true, sensitive: true }
     returns: UUID
     crud: create
   UpdateUser:
@@ -207,7 +213,7 @@ command:
     fields:
       requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
       id: UUID
-      password: String?
+      password: { type: "String?", sensitive: true }
     throws: [UserAccessDenied]
 
 queryModel:

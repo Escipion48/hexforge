@@ -108,7 +108,8 @@
               "max": { "type": "integer", "minimum": 0 }
             }
           },
-          "pattern": { "description": "Java regular expression a String must match.", "type": "string", "minLength": 1 }
+          "pattern": { "description": "Java regular expression a String must match.", "type": "string", "minLength": 1 },
+          "sensitive": { "description": "Never printed by generated code: masked in toString, never logged (passwords, tokens).", "type": "boolean" }
         }
       }
     },

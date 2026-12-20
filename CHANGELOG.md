@@ -9,6 +9,7 @@ All notable changes to hexforge are documented here. Format: [Keep a Changelog](
 - M0 bootstrap: Maven multi-module build on Java 27 (model, dsl, engine, kits, writer, cli), enforcer, Spotless with google-java-format AOSP, JaCoCo, GitHub Actions.
 - `hexforge --version` and `--help`.
 - M1 language: JSON Schemas for modules and `.hexforge/project.yaml`, YAML parsing with line/column positions, resolution to `ModuleModel`, 29 semantic rules with stable codes (DSL.md), `hexforge validate`, reference modules in `examples/` (`users`, `catalog`, `notes`).
+- Language: `sensitive: true` on fields (masked in `toString`, never logged).
 - Language: Java-like signatures for `behaviors`/`methods`, required `identity` on entities, paging types (`Pageable`, `PagedResponse<T>`, `SliceResponse<T>`), aggregate root allowed in `returns`, `crud` per kind (commands: create/update/delete, queries: read/list/slice), finder `returns`.
 
 ### Fixed

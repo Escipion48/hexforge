@@ -8,7 +8,7 @@ Two different things: tests **of** hexforge and tests hexforge **generates**.
 |---|---|---|
 | Unit | DSL parsing and validation (one test per rule, parameterized invalid cases), type resolution, naming, writer behaviour | JUnit 5, AssertJ |
 | Template | each template renders the expected text for a small model | JUnit 5 |
-| Golden | every reference module of `examples/` → `hexforge-engine/src/test/resources/golden/<case>/expected/**` byte-for-byte. Update with `-Dhexforge.golden.update=true`, reviewed in the diff. | JUnit 5 dynamic tests (`GoldenTest`) |
+| Golden | every reference module of `examples/` → `hexforge-kits/src/test/resources/golden/<case>/**` byte-for-byte (Java sources without `src/main/java/`, resources under `resources/`, to keep Windows paths short). Update with `-Dhexforge.golden.update=true`, reviewed in the diff. | JUnit 5 dynamic tests (`GoldenTest`) |
 | Compile | every golden case compiles with `javac -Xlint:all -Werror` against the real jMolecules, Spring Modulith, Spring and Lombok jars, plus the `common` types `init` writes | `javax.tools` (`CompileGoldenTest`) |
 | Sample project (IT) | `hexforge init` + `generate` of 3 reference modules into a temp Maven project, then `mvn verify` on it: compiles, ArchUnit, jMolecules rules, `ApplicationModules.verify()`, generated tests (PostgreSQL via Testcontainers) | `hexforge-it`, Maven Invoker or ProcessBuilder, Docker |
 | Fidelity (maintainers) | regenerate a hand-written reference module from its YAML and diff; every difference is business logic or a choice listed in GENERATED_CODE.md | manual, per release |

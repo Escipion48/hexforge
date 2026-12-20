@@ -30,7 +30,7 @@ JDK 27 required. On Windows use `mvnw.cmd`.
 java -jar hexforge-cli/target/hexforge-cli-0.1.0-SNAPSHOT-all.jar validate examples/*.hexforge.yaml
 ```
 
-`./mvnw test -pl hexforge-engine -Dtest=GoldenTest -Dhexforge.golden.update=true` rewrites the golden files; review their diff (it is the template review). Planned: `./mvnw verify -Pit` (sample project integration with Docker, M6).
+`./mvnw test -pl hexforge-kits -Dtest=GoldenTest -Dhexforge.golden.update=true` rewrites the golden files; review their diff (it is the template review). Planned: `./mvnw verify -Pit` (sample project integration with Docker, M6).
 
 ## Layout
 
@@ -43,5 +43,6 @@ Maven multi-module, group `io.github.escipion48.hexforge`, root package `io.gith
 - In YAML flow style a nullable type must be quoted: `{ id: "UUID?" }`.
 - google-java-format runs inside the engine and needs `--add-exports` of `jdk.compiler` internals (`javac.exports` in the parent pom): surefire gets it through `argLine` (configured once in the parent pom) and the CLI jar through `Add-Exports` in its manifest.
 - JTE templates live in `hexforge-engine/src/main/jte` and render typed views from `engine.view`; logic goes in the views, templates only arrange text.
+- Before pushing, run `./mvnw verify` on a fresh `git clone` of the repo: empty folders are not versioned (a missing `src/main/jte` broke CI once) and Windows checkouts fail on paths over 260 characters (keep golden paths short).
 - palantir-java-format does not work on JDK 27; the formatter is google-java-format 2.x in AOSP style (ADR-0003).
 - picocli tests must disable ANSI colours (`Help.Ansi.OFF`) to compare output.

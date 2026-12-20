@@ -24,9 +24,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Set up JDK 27
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '27'
@@ -45,14 +45,14 @@ jobs:
           test -f .hexforge/manifest.json
       - name: Upload coverage reports
         if: always() && matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco
           path: '**/target/site/jacoco/'
           if-no-files-found: ignore
       - name: Upload CLI jar
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hexforge-cli
           path: hexforge-cli/target/hexforge-cli-*-all.jar
@@ -70,17 +70,17 @@ jobs:
       - name: Skip without SONAR_TOKEN
         if: env.SONAR_TOKEN == ''
         run: echo "::notice::SONAR_TOKEN is not set; SonarQube analysis skipped"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # blame information for new-code detection
       - name: Set up JDK 27
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '27'
           cache: maven
       - name: Cache SonarQube packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar

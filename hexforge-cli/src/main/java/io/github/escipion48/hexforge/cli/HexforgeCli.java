@@ -11,7 +11,7 @@ import picocli.CommandLine.Command;
         name = "hexforge",
         mixinStandardHelpOptions = true,
         versionProvider = ProjectVersionProvider.class,
-        subcommands = ValidateCommand.class,
+        subcommands = {ValidateCommand.class, GenerateCommand.class},
         description = "Generates hexagonal modular-monolith module skeletons for Spring Boot.")
 public final class HexforgeCli implements Runnable {
 

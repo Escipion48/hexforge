@@ -40,7 +40,7 @@ Maven multi-module, group `io.github.escipion48.hexforge`, root package `io.gith
 
 - Reference modules live in `examples/` (with `examples/.hexforge/project.yaml`); dsl and cli tests read them through `../examples`, and `ValidationRulesTest` checks that the rule codes in DSL.md match the tested ones.
 - In YAML flow style a nullable type must be quoted: `{ id: "UUID?" }`.
-- google-java-format runs inside the engine and needs `--add-exports` of `jdk.compiler` internals (`javac.exports` in the parent pom): surefire gets it through `argLine`, the CLI jar will need it in its manifest when `generate` lands.
+- google-java-format runs inside the engine and needs `--add-exports` of `jdk.compiler` internals (`javac.exports` in the parent pom): surefire gets it through `argLine` (configured once in the parent pom) and the CLI jar through `Add-Exports` in its manifest.
 - JTE templates live in `hexforge-engine/src/main/jte` and render typed views from `engine.view`; logic goes in the views, templates only arrange text.
 - palantir-java-format does not work on JDK 27; the formatter is google-java-format 2.x in AOSP style (ADR-0003).
 - picocli tests must disable ANSI colours (`Help.Ansi.OFF`) to compare output.

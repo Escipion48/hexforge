@@ -1,14 +1,11 @@
 package io.github.escipion48.hexforge.cli;
 
+import io.github.escipion48.hexforge.cli.ModuleInputs.Settings;
 import io.github.escipion48.hexforge.dsl.Loaded;
-import io.github.escipion48.hexforge.dsl.ModuleLoader;
-import io.github.escipion48.hexforge.dsl.ProjectSettingsLoader;
-import io.github.escipion48.hexforge.model.Diagnostic;
 import io.github.escipion48.hexforge.model.ModuleModel;
 import io.github.escipion48.hexforge.model.ProjectSettings;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -33,65 +30,45 @@ final class ValidateCommand implements Callable<Integer> {
     @Parameters(paramLabel = "FILE", arity = "1..*", description = "Module files to check.")
     private List<Path> files;
 
-    private final ModuleLoader modules = new ModuleLoader();
-    private final ProjectSettingsLoader projects = new ProjectSettingsLoader();
-
     @Override
     public Integer call() throws IOException {
+        PrintWriter out = spec.commandLine().getOut();
+        PrintWriter err = spec.commandLine().getErr();
+        ModuleInputs inputs = new ModuleInputs(err);
         boolean valid = true;
         for (Path file : files) {
-            valid &= validate(file);
+            valid &= validate(file, inputs, out, err);
+            out.flush();
+            err.flush();
         }
         return valid ? ExitCodes.OK : ExitCodes.VALIDATION_ERRORS;
     }
 
-    private boolean validate(Path file) throws IOException {
-        PrintWriter out = spec.commandLine().getOut();
-        PrintWriter err = spec.commandLine().getErr();
-        if (!Files.isRegularFile(file)) {
-            err.println(file + ": error: file not found");
+    private static boolean validate(
+            Path file, ModuleInputs inputs, PrintWriter out, PrintWriter err) throws IOException {
+        if (!ModuleInputs.exists(file, err)) {
             return false;
         }
-        Optional<ProjectSettings> settings = Optional.empty();
-        Optional<Path> settingsFile = ProjectSettingsLoader.find(parent(file));
-        if (settingsFile.isPresent()) {
-            Loaded<ProjectSettings> loaded = projects.load(relative(settingsFile.get()));
-            print(err, loaded.diagnostics());
-            if (loaded.hasErrors()) {
-                out.println(file + ": not checked, fix " + relative(settingsFile.get()) + " first");
-                return false;
-            }
-            settings = loaded.value();
-        } else {
+        Settings found = inputs.settings(file);
+        if (found instanceof Settings.Invalid(Path settingsFile)) {
+            out.println(file + ": not checked, fix " + settingsFile + " first");
+            return false;
+        }
+        if (found instanceof Settings.Missing) {
             err.println(
                     file
                             + ": note: no .hexforge/project.yaml found; requester types are not checked");
         }
-        Loaded<ModuleModel> module = modules.load(file, settings);
-        print(err, module.diagnostics());
-        long errors = module.diagnostics().stream().filter(Diagnostic::isError).count();
-        out.println(file + ": " + (errors == 0 ? "valid" : errors + plural(" error", errors)));
-        err.flush();
-        out.flush();
+        Optional<ProjectSettings> settings =
+                found instanceof Settings.Found(ProjectSettings projectSettings, Path root)
+                        ? Optional.of(projectSettings)
+                        : Optional.empty();
+        Loaded<ModuleModel> module = inputs.module(file, settings);
+        long errors = ModuleInputs.errors(module.diagnostics());
+        out.println(
+                file
+                        + ": "
+                        + (errors == 0 ? "valid" : errors + (errors == 1 ? " error" : " errors")));
         return errors == 0;
-    }
-
-    private static void print(PrintWriter err, List<Diagnostic> diagnostics) {
-        diagnostics.forEach(d -> err.println(d.format()));
-    }
-
-    private static Path parent(Path file) {
-        Path parent = file.toAbsolutePath().getParent();
-        return parent != null ? parent : file.toAbsolutePath();
-    }
-
-    /** Shows settings files relative to the working directory, like the module files given. */
-    private static Path relative(Path file) {
-        Path workingDirectory = Path.of("").toAbsolutePath();
-        return file.startsWith(workingDirectory) ? workingDirectory.relativize(file) : file;
-    }
-
-    private static String plural(String word, long count) {
-        return count == 1 ? word : word + "s";
     }
 }

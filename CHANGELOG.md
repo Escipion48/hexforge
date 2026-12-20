@@ -11,7 +11,7 @@ All notable changes to hexforge are documented here. Format: [Keep a Changelog](
 - M1 language: JSON Schemas for modules and `.hexforge/project.yaml`, YAML parsing with line/column positions, resolution to `ModuleModel`, 29 semantic rules with stable codes (DSL.md), `hexforge validate`, reference modules in `examples/` (`users`, `catalog`, `notes`).
 - Language: `sensitive: true` on fields (masked in `toString`, never logged).
 - Settings: `lombok: true|false` in `.hexforge/project.yaml` (default false, ADR-0010).
-- M2 (in progress): engine pipeline with precompiled JTE templates, google-java-format and deterministic plans; templates for module `package-info`, value objects, domain events and exceptions; golden tests (`-Dhexforge.golden.update=true`).
+- M2: `hexforge generate [--dry-run] [--skip-existing]` writes the domain and application layers of a module: value objects, aggregates and entities (plain or Lombok), domain services, events, exceptions, commands, queries, use cases, services with CRUD or TDD bodies, secondary ports and `package-info`s. Create-only writer with `.hexforge/manifest.json` (SHA-256 per file). Golden tests, and every golden compiles with `-Xlint:all -Werror` against the real libraries.
 - Language: Java-like signatures for `behaviors`/`methods`, required `identity` on entities, paging types (`Pageable`, `PagedResponse<T>`, `SliceResponse<T>`), aggregate root allowed in `returns`, `crud` per kind (commands: create/update/delete, queries: read/list/slice), finder `returns`.
 
 ### Changed

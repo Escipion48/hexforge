@@ -2,6 +2,8 @@
 
 Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enough to scaffold a typical module such as `examples/users`.
 
+Progress is tracked as GitHub milestones and issues (one issue per task below).
+
 ## M0. Bootstrap (1 day)
 
 - [x] Maven multi-module build (Java 27, `maven-enforcer` for Java/Maven versions and dependency convergence), modules from ARCHITECTURE.md (maven-plugin and it come in M6)
@@ -30,11 +32,12 @@ Effort is in focused days. The MVP is M0-M6 (~15-20 days part-time); it is enoug
 ## M2. Core generation: domain and application (4 days)
 
 - [x] JTE setup (precompiled, plain text) + formatter + deterministic plan
-- [ ] Templates: aggregate, entity, value object (record/enum), domain event, domain service, exceptions, `package-info`s (done: value objects, events, exceptions, module `package-info`)
-- [ ] Templates: use case, command, query, service (CRUD bodies + TDD bodies), secondary port
-- [ ] Create-only writer, dry-run, manifest
-- [ ] `hexforge generate` without kits
-- [ ] Golden tests for the three reference modules (domain + application) (harness done, `users-lombok` case included)
+- [x] Templates: aggregate, entity, value object (record/enum), domain event, domain service, exceptions, `package-info`s
+- [x] Templates: use case, command, query, service (CRUD bodies + TDD bodies), secondary port
+- [x] Create-only writer, dry-run, manifest
+- [x] `hexforge generate` without kits
+- [x] Golden tests for the three reference modules (domain + application), plus `users-lombok`
+- [x] Goldens compiled in `verify` with `-Xlint:all -Werror` against the real jMolecules, Spring Modulith, Spring and Lombok jars (`CompileGoldenTest`)
 
 **Done when** generated domain/application code compiles in a sample project together with hand-written stubs for infrastructure.
 

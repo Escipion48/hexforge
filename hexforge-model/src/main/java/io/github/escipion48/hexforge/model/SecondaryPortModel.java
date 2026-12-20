@@ -16,7 +16,9 @@ public record SecondaryPortModel(
         Optional<String> kit,
         Optional<String> table,
         String versionColumn,
-        List<FinderModel> finders) {
+        List<FinderModel> finders,
+        SourceLocation at)
+        implements AdapterModel {
 
     public static final String DEFAULT_VERSION_COLUMN = "version";
 
@@ -27,6 +29,12 @@ public record SecondaryPortModel(
         Objects.requireNonNull(table, "table should not be null");
         Objects.requireNonNull(versionColumn, "versionColumn should not be null");
         finders = List.copyOf(finders);
+        Objects.requireNonNull(at, "at should not be null");
+    }
+
+    @Override
+    public Optional<String> kitId() {
+        return kit;
     }
 
     /** A query method of the port. */

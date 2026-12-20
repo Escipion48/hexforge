@@ -88,6 +88,9 @@ primaryAdapter:
   UserController:
     kit: rest
     path: /api/v2/users
+    errors: { UserAccessDenied: 403 }
+    responses:
+      UserResponse: { from: UserDetails, fields: [username, roles] }
     endpoints:
       - { method: POST,   path: "",      handles: CreateUser,  status: 201, access: public }
       - { method: GET,    path: "/{id}", handles: GetUserById, access: owner-or-admin }
@@ -96,5 +99,6 @@ primaryAdapter:
   AuthController:
     kit: rest
     path: /api/v2/auth
+    errors: { InvalidCredentials: 401 }
     endpoints:
       - { method: POST, path: "/login", handles: Login, access: public }

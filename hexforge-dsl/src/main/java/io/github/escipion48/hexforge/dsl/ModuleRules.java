@@ -5,17 +5,16 @@ import io.github.escipion48.hexforge.model.CrudOperation;
 import io.github.escipion48.hexforge.model.FieldModel;
 import io.github.escipion48.hexforge.model.ModuleModel;
 import io.github.escipion48.hexforge.model.OperationModel;
-import io.github.escipion48.hexforge.model.PrimaryAdapterModel;
 import io.github.escipion48.hexforge.model.PrimaryAdapterModel.Access;
-import io.github.escipion48.hexforge.model.PrimaryAdapterModel.EndpointModel;
-import io.github.escipion48.hexforge.model.PrimaryAdapterModel.HttpMethod;
 import io.github.escipion48.hexforge.model.ProjectSettings;
 import io.github.escipion48.hexforge.model.SecondaryPortModel.FinderResult;
 import io.github.escipion48.hexforge.model.SourceLocation;
 import io.github.escipion48.hexforge.model.TypeRef;
 import io.github.escipion48.hexforge.model.TypeRef.DeclaredKind;
 import io.github.escipion48.hexforge.model.ValueObjectModel;
+import io.github.escipion48.hexforge.model.spec.CustomRecordSpec;
 import io.github.escipion48.hexforge.model.spec.EndpointSpec;
+import io.github.escipion48.hexforge.model.spec.ErrorStatusSpec;
 import io.github.escipion48.hexforge.model.spec.FinderSpec;
 import io.github.escipion48.hexforge.model.spec.ModuleSpec;
 import io.github.escipion48.hexforge.model.spec.OperationSpec;
@@ -33,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Rules that relate several elements of a module: references between them, CRUD requirements,
@@ -43,8 +43,6 @@ final class ModuleRules {
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{([^{}]*)}");
     private static final Pattern MEMBER_NAME = Pattern.compile("[a-z][A-Za-z0-9]*");
     private static final String REQUESTER = "requester";
-    private static final int DEFAULT_STATUS = 200;
-
     private final ModuleSpec spec;
     private final ModuleModel model;
     private final Optional<ProjectSettings> settings;
@@ -67,30 +65,7 @@ final class ModuleRules {
         checkSecondaryPorts();
         checkCrud();
         checkEndpoints();
-    }
-
-    /** Builds the adapters with their defaults; references are checked by {@link #check()}. */
-    static List<PrimaryAdapterModel> primaryAdapters(ModuleSpec spec) {
-        List<PrimaryAdapterModel> adapters = new ArrayList<>();
-        for (PrimaryAdapterSpec adapter : spec.primaryAdapters()) {
-            List<EndpointModel> endpoints = new ArrayList<>();
-            for (EndpointSpec endpoint : adapter.endpoints()) {
-                endpoints.add(
-                        new EndpointModel(
-                                HttpMethod.valueOf(endpoint.method()),
-                                endpoint.path(),
-                                endpoint.handles(),
-                                endpoint.status() != null ? endpoint.status() : DEFAULT_STATUS,
-                                Access.fromKeyword(endpoint.access())));
-            }
-            adapters.add(
-                    new PrimaryAdapterModel(
-                            adapter.name(),
-                            adapter.kit(),
-                            Optional.ofNullable(adapter.path()),
-                            endpoints));
-        }
-        return adapters;
+        checkRestKeys();
     }
 
     // ---- generated class names ------------------------------------------------------------
@@ -113,6 +88,12 @@ final class ModuleRules {
                 .forEach(a -> register(classes, a.name(), "primaryAdapter " + a.name(), a.at()));
         for (String exception : model.exceptions()) {
             register(classes, exception, "exception " + exception, exceptionLocation(exception));
+        }
+        for (PrimaryAdapterSpec adapter : spec.primaryAdapters()) {
+            adapter.requests()
+                    .forEach(r -> register(classes, r.name(), "request " + r.name(), r.at()));
+            adapter.responses()
+                    .forEach(r -> register(classes, r.name(), "response " + r.name(), r.at()));
         }
     }
 
@@ -462,6 +443,106 @@ final class ModuleRules {
 
     private static String typeText(FieldModel field) {
         return field.type().javaName() + (field.nullable() ? "?" : "");
+    }
+
+    // ---- rest kit keys --------------------------------------------------------------------
+
+    /** References of {@code errors}, {@code requests} and {@code responses} (KITS.md, rest). */
+    private void checkRestKeys() {
+        for (PrimaryAdapterSpec adapter : spec.primaryAdapters()) {
+            for (ErrorStatusSpec error : adapter.errors()) {
+                if (!model.exceptions().contains(error.name() + "Exception")) {
+                    diagnostics.error(
+                            "unknown-exception",
+                            "errors: '"
+                                    + error.name()
+                                    + "' is not thrown by any command or queryModel of this module",
+                            error.at());
+                }
+            }
+            adapter.requests().forEach(this::checkRequest);
+            adapter.responses().forEach(this::checkResponse);
+        }
+    }
+
+    private void checkRequest(CustomRecordSpec request) {
+        Optional<OperationModel> operation =
+                Stream.concat(model.commands().stream(), model.queries().stream())
+                        .filter(o -> o.name().equals(request.source()))
+                        .findFirst();
+        if (operation.isEmpty()) {
+            diagnostics.error(
+                    "unknown-operation",
+                    "request '"
+                            + request.name()
+                            + "': '"
+                            + request.source()
+                            + "' is not a command or queryModel of this module",
+                    request.at());
+            return;
+        }
+        checkFields(request, operation.get().fields().stream().map(FieldModel::name).toList());
+    }
+
+    private void checkResponse(CustomRecordSpec response) {
+        Optional<List<String>> fields = fieldNames(response.source());
+        if (fields.isEmpty()) {
+            diagnostics.error(
+                    "unknown-type",
+                    "response '"
+                            + response.name()
+                            + "': '"
+                            + response.source()
+                            + "' is not an aggregateRoot, entity or record valueObject of this module",
+                    response.at());
+            return;
+        }
+        checkFields(response, fields.get());
+    }
+
+    private void checkFields(CustomRecordSpec custom, List<String> available) {
+        List<String> unknown =
+                custom.fields().stream().filter(f -> !available.contains(f)).toList();
+        if (!unknown.isEmpty()) {
+            diagnostics.error(
+                    "unknown-field",
+                    "'"
+                            + custom.name()
+                            + "': "
+                            + String.join(", ", unknown)
+                            + (unknown.size() == 1 ? " is not a field" : " are not fields")
+                            + " of "
+                            + custom.source(),
+                    custom.at());
+        }
+    }
+
+    /** Field names (identity included) of a type a response can be built from. */
+    private Optional<List<String>> fieldNames(String type) {
+        Optional<List<String>> aggregate =
+                model.aggregateRoot()
+                        .filter(a -> a.name().equals(type))
+                        .map(a -> names(a.identity(), a.fields()));
+        Optional<List<String>> entity =
+                model.entities().stream()
+                        .filter(e -> e.name().equals(type))
+                        .findFirst()
+                        .map(e -> names(e.identity(), e.fields()));
+        Optional<List<String>> record =
+                model.valueObjects().stream()
+                        .filter(v -> v.name().equals(type))
+                        .filter(ValueObjectModel.RecordType.class::isInstance)
+                        .map(ValueObjectModel.RecordType.class::cast)
+                        .findFirst()
+                        .map(v -> v.fields().stream().map(FieldModel::name).toList());
+        return aggregate.or(() -> entity).or(() -> record);
+    }
+
+    private static List<String> names(FieldModel identity, List<FieldModel> fields) {
+        List<String> names = new ArrayList<>();
+        names.add(identity.name());
+        fields.forEach(f -> names.add(f.name()));
+        return names;
     }
 
     // ---- endpoints ------------------------------------------------------------------------

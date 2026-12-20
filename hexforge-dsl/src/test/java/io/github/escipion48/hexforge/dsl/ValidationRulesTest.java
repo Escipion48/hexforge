@@ -490,6 +490,81 @@ class ValidationRulesTest {
                         "path-variable",
                         9),
                 new Case(
+                        "status for an exception nobody throws",
+                        """
+                        command:
+                          Pay: { throws: [PaymentRejected] }
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            errors: { PaymentRejected: 422, CardExpired: 402 }
+                        """,
+                        "unknown-exception",
+                        8),
+                new Case(
+                        "custom request for an unknown operation",
+                        """
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            requests:
+                              PayRequest: { for: Pay, fields: [amount] }
+                        """,
+                        "unknown-operation",
+                        7),
+                new Case(
+                        "custom request with a field the command does not have",
+                        """
+                        command:
+                          Pay: { fields: { amount: long } }
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            requests:
+                              PayRequest: { for: Pay, fields: [amount, currency] }
+                        """,
+                        "unknown-field",
+                        9),
+                new Case(
+                        "custom response from an unknown type",
+                        """
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            responses:
+                              ReceiptResponse: { from: Receipt, fields: [total] }
+                        """,
+                        "unknown-type",
+                        7),
+                new Case(
+                        "custom response with a field the type does not have",
+                        """
+                        valueObject:
+                          Receipt:
+                            fields: { total: long }
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            responses:
+                              ReceiptResponse: { from: Receipt, fields: [tax] }
+                        """,
+                        "unknown-field",
+                        10),
+                new Case(
+                        "custom response named like a module type",
+                        """
+                        valueObject:
+                          Receipt:
+                            fields: { total: long }
+                        primaryAdapter:
+                          ShopController:
+                            kit: rest
+                            responses:
+                              Receipt: { from: Receipt, fields: [total] }
+                        """,
+                        "name-collision",
+                        10),
+                new Case(
                         "same method and path twice",
                         """
                         command:

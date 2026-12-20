@@ -4,6 +4,7 @@ import io.github.escipion48.hexforge.dsl.TypeParser.ParsedType;
 import io.github.escipion48.hexforge.model.AggregateRootModel;
 import io.github.escipion48.hexforge.model.Constraints;
 import io.github.escipion48.hexforge.model.CrudOperation;
+import io.github.escipion48.hexforge.model.CustomRecordModel;
 import io.github.escipion48.hexforge.model.Diagnostic;
 import io.github.escipion48.hexforge.model.DomainEventModel;
 import io.github.escipion48.hexforge.model.DomainServiceModel;
@@ -12,6 +13,10 @@ import io.github.escipion48.hexforge.model.FieldModel;
 import io.github.escipion48.hexforge.model.MethodModel;
 import io.github.escipion48.hexforge.model.ModuleModel;
 import io.github.escipion48.hexforge.model.OperationModel;
+import io.github.escipion48.hexforge.model.PrimaryAdapterModel;
+import io.github.escipion48.hexforge.model.PrimaryAdapterModel.Access;
+import io.github.escipion48.hexforge.model.PrimaryAdapterModel.EndpointModel;
+import io.github.escipion48.hexforge.model.PrimaryAdapterModel.HttpMethod;
 import io.github.escipion48.hexforge.model.ProjectSettings;
 import io.github.escipion48.hexforge.model.ScalarType;
 import io.github.escipion48.hexforge.model.SecondaryPortModel;
@@ -21,10 +26,13 @@ import io.github.escipion48.hexforge.model.SourceLocation;
 import io.github.escipion48.hexforge.model.TypeRef;
 import io.github.escipion48.hexforge.model.TypeRef.DeclaredKind;
 import io.github.escipion48.hexforge.model.ValueObjectModel;
+import io.github.escipion48.hexforge.model.spec.CustomRecordSpec;
+import io.github.escipion48.hexforge.model.spec.EndpointSpec;
 import io.github.escipion48.hexforge.model.spec.FieldSpec;
 import io.github.escipion48.hexforge.model.spec.FinderSpec;
 import io.github.escipion48.hexforge.model.spec.ModuleSpec;
 import io.github.escipion48.hexforge.model.spec.OperationSpec;
+import io.github.escipion48.hexforge.model.spec.PrimaryAdapterSpec;
 import io.github.escipion48.hexforge.model.spec.SecondaryPortSpec;
 import io.github.escipion48.hexforge.model.spec.SignatureSpec;
 import io.github.escipion48.hexforge.model.spec.TypeSpec;
@@ -48,6 +56,8 @@ import java.util.regex.PatternSyntaxException;
  * live in {@link ModuleRules}.
  */
 final class ModuleResolver {
+
+    private static final int DEFAULT_STATUS = 200;
 
     /** Where a type is used; decides which types are allowed. */
     private enum Usage {
@@ -110,7 +120,7 @@ final class ModuleResolver {
                         .map(q -> operation(q, OperationModel.Kind.QUERY, aggregateRoot))
                         .toList(),
                 spec.secondaryPorts().stream().map(this::secondaryPort).toList(),
-                ModuleRules.primaryAdapters(spec),
+                spec.primaryAdapters().stream().map(this::primaryAdapter).toList(),
                 exceptions(spec, aggregateRoot));
     }
 
@@ -510,7 +520,42 @@ final class ModuleResolver {
                 port.versionColumn() != null
                         ? port.versionColumn()
                         : SecondaryPortModel.DEFAULT_VERSION_COLUMN,
-                finders);
+                finders,
+                port.at());
+    }
+
+    // ---- primary adapters ----------------------------------------------------------------
+
+    private PrimaryAdapterModel primaryAdapter(PrimaryAdapterSpec adapter) {
+        checkTypeName(adapter.name(), adapter.at());
+        List<EndpointModel> endpoints = new ArrayList<>();
+        for (EndpointSpec endpoint : adapter.endpoints()) {
+            endpoints.add(
+                    new EndpointModel(
+                            HttpMethod.valueOf(endpoint.method()),
+                            endpoint.path(),
+                            endpoint.handles(),
+                            endpoint.status() != null ? endpoint.status() : DEFAULT_STATUS,
+                            Access.fromKeyword(endpoint.access()),
+                            endpoint.at()));
+        }
+        Map<String, Integer> errors = new LinkedHashMap<>();
+        adapter.errors().forEach(e -> errors.put(e.name() + "Exception", e.status()));
+        return new PrimaryAdapterModel(
+                adapter.name(),
+                adapter.kit(),
+                Optional.ofNullable(adapter.path()),
+                endpoints,
+                errors,
+                customRecords(adapter.requests()),
+                customRecords(adapter.responses()),
+                adapter.at());
+    }
+
+    private static List<CustomRecordModel> customRecords(List<CustomRecordSpec> specs) {
+        return specs.stream()
+                .map(s -> new CustomRecordModel(s.name(), s.source(), s.fields(), s.at()))
+                .toList();
     }
 
     private static String capitalize(String text) {

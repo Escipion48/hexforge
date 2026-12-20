@@ -2,8 +2,10 @@ package io.github.escipion48.hexforge.dsl;
 
 import static io.github.escipion48.hexforge.dsl.YamlDocument.child;
 
+import io.github.escipion48.hexforge.model.spec.CustomRecordSpec;
 import io.github.escipion48.hexforge.model.spec.DomainEventSpec;
 import io.github.escipion48.hexforge.model.spec.EndpointSpec;
+import io.github.escipion48.hexforge.model.spec.ErrorStatusSpec;
 import io.github.escipion48.hexforge.model.spec.FieldSpec;
 import io.github.escipion48.hexforge.model.spec.FinderSpec;
 import io.github.escipion48.hexforge.model.spec.ModuleSpec;
@@ -147,7 +149,38 @@ final class ModuleSpecReader {
                 node.path("kit").asString(),
                 text(node.get("path")),
                 endpoints,
+                errors(child(pointer, "errors")),
+                customRecords(child(pointer, "requests"), "for"),
+                customRecords(child(pointer, "responses"), "from"),
                 document.at(pointer));
+    }
+
+    private List<ErrorStatusSpec> errors(String pointer) {
+        List<ErrorStatusSpec> errors = new ArrayList<>();
+        for (Map.Entry<String, JsonNode> entry : node(pointer).properties()) {
+            errors.add(
+                    new ErrorStatusSpec(
+                            entry.getKey(),
+                            entry.getValue().asInt(),
+                            document.at(child(pointer, entry.getKey()))));
+        }
+        return errors;
+    }
+
+    /** {@code requests} or {@code responses}: {@code Name: { <sourceKey>: X, fields: [...] }}. */
+    private List<CustomRecordSpec> customRecords(String pointer, String sourceKey) {
+        List<CustomRecordSpec> records = new ArrayList<>();
+        for (Map.Entry<String, JsonNode> entry : node(pointer).properties()) {
+            List<String> fields = new ArrayList<>();
+            entry.getValue().path("fields").forEach(f -> fields.add(f.asString()));
+            records.add(
+                    new CustomRecordSpec(
+                            entry.getKey(),
+                            entry.getValue().path(sourceKey).asString(),
+                            fields,
+                            document.at(child(pointer, entry.getKey()))));
+        }
+        return records;
     }
 
     private List<FieldSpec> fields(String ownerPointer) {

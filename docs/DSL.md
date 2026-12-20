@@ -137,6 +137,7 @@ Command and query names are given without suffix: `CreateUser` generates `Create
 | `persistence` | `secondaryPort` | `table` (snake_case; the kit decides when absent), `versionColumn` (default `version`), `finders` |
 | `finders` | `persistence` | `name: { by: [fields], returns: optional \| list \| exists }`; names start with `findBy`, `findAllBy` or `existsBy` |
 | `exposed` | `domainEvent` | exposed through a Spring Modulith `@NamedInterface` |
+| `errors`, `requests`, `responses` | `primaryAdapter` (rest kit) | HTTP status per thrown exception, custom request bodies and responses; see KITS.md |
 
 A `crud` operation carries exactly what its generated body uses (rule `crud-shape`): the body never guesses a value and never ignores an input. Fields are matched by name, type and nullability. Anything else, e.g. a `requester` for an ownership check, means the operation is business logic: leave `crud` out and write it with TDD.
 
@@ -261,7 +262,7 @@ Diagnostics are printed like a compiler's, one per line: `file:line:column: erro
 | `static-not-allowed` | `static` only in `service` methods |
 | `signature-syntax` | signatures follow `[static] [ReturnType] name(Type param, ...)`, without repeated parameters or nullable return types |
 | `type-syntax` | type expressions are well formed |
-| `unknown-type` | every type is a scalar, a paging type, a declared type or `ext:`; only `List`, `Set`, `PagedResponse`, `SliceResponse` take a type argument |
+| `unknown-type` | every type is a scalar, a paging type, a declared type or `ext:`; only `List`, `Set`, `PagedResponse`, `SliceResponse` take a type argument; a custom response is `from` an aggregate, entity or record value object |
 | `identity-type` | an identity is neither nullable nor a collection |
 | `aggregate-reference` | the aggregate root is not a field type (reference it by identity) |
 | `type-not-allowed` | `Pageable` only as a query field, `PagedResponse`/`SliceResponse` only as a query's `returns`, `returns` never nullable |
@@ -280,7 +281,10 @@ Diagnostics are printed like a compiler's, one per line: `file:line:column: erro
 | `endpoint-duplicate` | no two endpoints share method and path |
 | `owner-requires-requester` | `access: owner-or-admin` needs a `requester` field in the handled command/query |
 | `requester-type` | that `requester` has type `ext:<securityPrincipal>` from `.hexforge/project.yaml` (skipped without settings) |
-| `name-collision` | no two elements generate the same class name |
+| `name-collision` | no two elements generate the same class name (custom requests and responses included) |
+| `unknown-exception` | every `errors` entry of an adapter names an exception some operation throws |
+| `unknown-operation` | a custom request is `for` a `command` or `queryModel` of the module |
+| `unknown-field` | the `fields` of a custom request or response exist in its operation or type |
 | `value-object-cycle` | value objects do not reference each other in a cycle |
 
-Kit-specific rules (e.g. `rest` needs `endpoints`, unknown `kit` ids) arrive with the kits in M3.
+Rules that only a kit can check (a thrown exception without status, a request leaving out a non-nullable field, unmappable JPA types, unknown `kit` ids) are listed in KITS.md.

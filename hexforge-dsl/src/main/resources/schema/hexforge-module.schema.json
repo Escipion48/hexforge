@@ -287,8 +287,47 @@
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/endpoint" }
+        },
+        "errors": {
+          "description": "rest kit: HTTP status of each exception thrown by the handled operations (name without Exception).",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/typeName" },
+          "additionalProperties": { "type": "integer", "minimum": 400, "maximum": 599 }
+        },
+        "requests": {
+          "description": "rest kit: custom request bodies; operations without one get a mirror request.",
+          "$ref": "#/$defs/typeMap",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["for", "fields"],
+            "properties": {
+              "for": { "description": "Command or queryModel whose body this is.", "$ref": "#/$defs/typeName" },
+              "fields": { "$ref": "#/$defs/fieldList" }
+            }
+          }
+        },
+        "responses": {
+          "description": "rest kit: custom responses showing some fields of a returned type; other types get a mirror response.",
+          "$ref": "#/$defs/typeMap",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "fields"],
+            "properties": {
+              "from": { "description": "Returned type (aggregate or record value object).", "$ref": "#/$defs/typeName" },
+              "fields": { "$ref": "#/$defs/fieldList" }
+            }
+          }
         }
       }
+    },
+    "fieldList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/memberName" }
     }
   }
 }

@@ -91,6 +91,7 @@ primaryAdapter:
   NoteController:
     kit: rest
     path: /api/v1/notes
+    errors: { NoteAccessDenied: 403 }
     endpoints:
       - { method: POST, path: "",               handles: WriteNote,     status: 201, access: authenticated }
       - { method: GET,  path: "",               handles: GetMyNotes,    access: authenticated }

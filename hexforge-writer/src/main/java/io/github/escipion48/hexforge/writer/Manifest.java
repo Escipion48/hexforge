@@ -1,10 +1,5 @@
 package io.github.escipion48.hexforge.writer;
 
-import com.fasterxml.jackson.core.util.DefaultIndenter;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +11,11 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * {@code .hexforge/manifest.json}: every generated path and the SHA-256 of what was written, so
@@ -39,11 +39,11 @@ public record Manifest(SortedMap<String, String> files) {
             return new Manifest(new TreeMap<>());
         }
         try {
-            JsonNode root = MAPPER.readTree(file.toFile());
+            JsonNode root = MAPPER.readTree(Files.readString(file, StandardCharsets.UTF_8));
             SortedMap<String, String> files = new TreeMap<>();
             root.path("files")
                     .properties()
-                    .forEach(e -> files.put(e.getKey(), e.getValue().asText()));
+                    .forEach(e -> files.put(e.getKey(), e.getValue().asString()));
             return new Manifest(files);
         } catch (IOException exception) {
             throw new UncheckedIOException("cannot read " + file, exception);
@@ -67,7 +67,7 @@ public record Manifest(SortedMap<String, String> files) {
         try {
             Path file = projectRoot.resolve(FILE);
             Files.createDirectories(file.getParent());
-            String json = MAPPER.writer(printer).writeValueAsString(root) + "\n";
+            String json = MAPPER.writer().with(printer).writeValueAsString(root) + "\n";
             Files.writeString(file, json, StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new UncheckedIOException("cannot write the manifest", exception);

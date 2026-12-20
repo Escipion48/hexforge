@@ -56,7 +56,7 @@ class StructureDiagnosticsTest {
                 .singleElement()
                 .satisfies(d -> {
                     assertThat(d.code()).isEqualTo("yaml-syntax");
-                    assertThat(d.message()).contains("Duplicate field 'Pay'");
+                    assertThat(d.message()).isEqualTo("duplicate key 'Pay'");
                     assertThat(d.location().line()).isEqualTo(5);
                 });
     }

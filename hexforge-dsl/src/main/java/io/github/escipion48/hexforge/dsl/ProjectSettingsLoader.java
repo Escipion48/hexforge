@@ -1,6 +1,5 @@
 package io.github.escipion48.hexforge.dsl;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.escipion48.hexforge.model.Diagnostic;
 import io.github.escipion48.hexforge.model.ProjectSettings;
 import java.io.IOException;
@@ -9,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import tools.jackson.databind.JsonNode;
 
 /** Finds and reads {@code .hexforge/project.yaml}. */
 public final class ProjectSettingsLoader {
@@ -53,9 +53,9 @@ public final class ProjectSettingsLoader {
         JsonNode principal = root.get("securityPrincipal");
         return Loaded.of(
                 new ProjectSettings(
-                        root.path("basePackage").asText(),
+                        root.path("basePackage").asString(),
                         root.path("java").asInt(ProjectSettings.DEFAULT_JAVA_VERSION),
-                        Optional.ofNullable(principal).map(JsonNode::asText),
+                        Optional.ofNullable(principal).map(JsonNode::asString),
                         root.path("lombok").asBoolean(false)),
                 List.of());
     }

@@ -1,21 +1,22 @@
 package io.github.escipion48.hexforge.dsl;
 
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.core.JsonLocation;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.core.StreamReadFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.escipion48.hexforge.model.Diagnostic;
 import io.github.escipion48.hexforge.model.SourceLocation;
-import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.core.TokenStreamLocation;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * A parsed YAML file: its JSON tree plus the source position of every key and array item, indexed
@@ -23,9 +24,18 @@ import java.util.Map;
  */
 final class YamlDocument {
 
-    private static final YAMLFactory FACTORY =
-            YAMLFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
-    private static final ObjectMapper MAPPER = new ObjectMapper(FACTORY);
+    private static final YAMLMapper MAPPER =
+            YAMLMapper.builder(
+                            YAMLFactory.builder()
+                                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                                    .build())
+                    .build();
+
+    /**
+     * Streams tokens for positions; duplicate keys are reported by this class, with its own
+     * message.
+     */
+    private static final YAMLMapper INDEXER = YAMLMapper.builder().build();
 
     private final String source;
     private final JsonNode root;
@@ -50,6 +60,13 @@ final class YamlDocument {
                                         SourceLocation.of(source))));
             }
             return Loaded.of(new YamlDocument(source, root, locations), List.of());
+        } catch (DuplicateKey duplicate) {
+            return Loaded.failed(
+                    List.of(
+                            Diagnostic.error(
+                                    "yaml-syntax",
+                                    "duplicate key '" + duplicate.name + "'",
+                                    duplicate.at)));
         } catch (JacksonException exception) {
             return Loaded.failed(
                     List.of(
@@ -57,8 +74,6 @@ final class YamlDocument {
                                     "yaml-syntax",
                                     firstLine(exception.getOriginalMessage()),
                                     location(source, exception.getLocation()))));
-        } catch (IOException exception) {
-            throw new IllegalStateException("reading from a string cannot fail", exception);
         }
     }
 
@@ -93,16 +108,18 @@ final class YamlDocument {
         return pointer + "/" + index;
     }
 
-    private static Map<String, SourceLocation> index(String source, String text)
-            throws IOException {
+    private static Map<String, SourceLocation> index(String source, String text) {
         Map<String, SourceLocation> locations = new HashMap<>();
         Deque<Frame> stack = new ArrayDeque<>();
-        try (JsonParser parser = FACTORY.createParser(text)) {
+        try (JsonParser parser = INDEXER.createParser(text)) {
             JsonToken token;
             while ((token = parser.nextToken()) != null) {
                 SourceLocation here = location(source, parser.currentTokenLocation());
-                if (token == JsonToken.FIELD_NAME) {
+                if (token == JsonToken.PROPERTY_NAME) {
                     Frame frame = stack.element();
+                    if (!frame.names.add(parser.currentName())) {
+                        throw new DuplicateKey(parser.currentName(), here);
+                    }
                     frame.pending = child(frame.pointer, parser.currentName());
                     locations.putIfAbsent(frame.pending, here);
                     continue;
@@ -129,7 +146,7 @@ final class YamlDocument {
         return locations;
     }
 
-    private static SourceLocation location(String source, JsonLocation location) {
+    private static SourceLocation location(String source, TokenStreamLocation location) {
         if (location == null || location.getLineNr() < 1) {
             return SourceLocation.of(source);
         }
@@ -146,12 +163,27 @@ final class YamlDocument {
     private static final class Frame {
         private final String pointer;
         private final boolean array;
+        private final Set<String> names = new HashSet<>();
         private int index;
         private String pending;
 
         private Frame(String pointer, boolean array) {
             this.pointer = pointer;
             this.array = array;
+        }
+    }
+
+    /** A key repeated in the same mapping; YAML would silently keep the last one. */
+    private static final class DuplicateKey extends RuntimeException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
+
+        private final String name;
+        private final transient SourceLocation at;
+
+        private DuplicateKey(String name, SourceLocation at) {
+            super(name, null, false, false);
+            this.name = name;
+            this.at = at;
         }
     }
 }

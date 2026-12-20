@@ -2,7 +2,6 @@ package io.github.escipion48.hexforge.dsl;
 
 import static io.github.escipion48.hexforge.dsl.YamlDocument.child;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.escipion48.hexforge.model.spec.DomainEventSpec;
 import io.github.escipion48.hexforge.model.spec.EndpointSpec;
 import io.github.escipion48.hexforge.model.spec.FieldSpec;
@@ -19,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Maps a schema-valid {@link YamlDocument} to a {@link ModuleSpec}. Structure is guaranteed by the
@@ -39,7 +39,7 @@ final class ModuleSpecReader {
     private ModuleSpec module() {
         JsonNode root = document.root();
         return new ModuleSpec(
-                root.path("module").asText(),
+                root.path("module").asString(),
                 text(root.get("displayName")),
                 named("/valueObject", this::valueObject),
                 named("/aggregateRoot", (name, ptr) -> type(name, ptr, true)),
@@ -56,7 +56,7 @@ final class ModuleSpecReader {
     private ValueObjectSpec valueObject(String name, String pointer) {
         JsonNode node = node(pointer);
         List<String> values = new ArrayList<>();
-        node.path("values").forEach(value -> values.add(value.asText()));
+        node.path("values").forEach(value -> values.add(value.asString()));
         return new ValueObjectSpec(name, values, fields(pointer), document.at(pointer));
     }
 
@@ -68,7 +68,7 @@ final class ModuleSpecReader {
                 name,
                 FieldSpec.of(
                         identity.getKey(),
-                        identity.getValue().asText(),
+                        identity.getValue().asString(),
                         document.at(identityPointer)),
                 aggregateRoot && node.path("version").asBoolean(false),
                 fields(pointer),
@@ -91,7 +91,7 @@ final class ModuleSpecReader {
     private OperationSpec operation(String name, String pointer) {
         JsonNode node = node(pointer);
         List<String> throwsNames = new ArrayList<>();
-        node.path("throws").forEach(value -> throwsNames.add(value.asText()));
+        node.path("throws").forEach(value -> throwsNames.add(value.asString()));
         return new OperationSpec(
                 name,
                 fields(pointer),
@@ -108,17 +108,17 @@ final class ModuleSpecReader {
         List<FinderSpec> finders = new ArrayList<>();
         for (Map.Entry<String, JsonNode> finder : persistence.path("finders").properties()) {
             List<String> by = new ArrayList<>();
-            finder.getValue().path("by").forEach(value -> by.add(value.asText()));
+            finder.getValue().path("by").forEach(value -> by.add(value.asString()));
             finders.add(
                     new FinderSpec(
                             finder.getKey(),
                             by,
-                            finder.getValue().path("returns").asText(),
+                            finder.getValue().path("returns").asString(),
                             document.at(child(findersPointer, finder.getKey()))));
         }
         return new SecondaryPortSpec(
                 name,
-                node.path("aggregate").asText(),
+                node.path("aggregate").asString(),
                 text(node.get("kit")),
                 text(persistence.get("table")),
                 text(persistence.get("versionColumn")),
@@ -135,16 +135,16 @@ final class ModuleSpecReader {
             JsonNode status = endpoint.get("status");
             endpoints.add(
                     new EndpointSpec(
-                            endpoint.path("method").asText(),
-                            endpoint.path("path").asText(),
-                            endpoint.path("handles").asText(),
+                            endpoint.path("method").asString(),
+                            endpoint.path("path").asString(),
+                            endpoint.path("handles").asString(),
                             status == null ? null : status.asInt(),
-                            endpoint.path("access").asText(),
+                            endpoint.path("access").asString(),
                             document.at(child(child(pointer, "endpoints"), i))));
         }
         return new PrimaryAdapterSpec(
                 name,
-                node.path("kit").asText(),
+                node.path("kit").asString(),
                 text(node.get("path")),
                 endpoints,
                 document.at(pointer));
@@ -156,14 +156,14 @@ final class ModuleSpecReader {
         for (Map.Entry<String, JsonNode> entry : node(pointer).properties()) {
             JsonNode value = entry.getValue();
             var at = document.at(child(pointer, entry.getKey()));
-            if (value.isTextual()) {
-                fields.add(FieldSpec.of(entry.getKey(), value.asText(), at));
+            if (value.isString()) {
+                fields.add(FieldSpec.of(entry.getKey(), value.asString(), at));
             } else {
                 JsonNode size = value.path("size");
                 fields.add(
                         new FieldSpec(
                                 entry.getKey(),
-                                value.path("type").asText(),
+                                value.path("type").asString(),
                                 value.path("notBlank").asBoolean(false),
                                 number(value.get("min")),
                                 number(value.get("max")),
@@ -182,7 +182,7 @@ final class ModuleSpecReader {
         JsonNode items = node(pointer);
         for (int i = 0; i < items.size(); i++) {
             signatures.add(
-                    new SignatureSpec(items.get(i).asText(), document.at(child(pointer, i))));
+                    new SignatureSpec(items.get(i).asString(), document.at(child(pointer, i))));
         }
         return signatures;
     }
@@ -201,7 +201,7 @@ final class ModuleSpecReader {
     }
 
     private static String text(JsonNode node) {
-        return node == null || node.isNull() ? null : node.asText();
+        return node == null || node.isNull() ? null : node.asString();
     }
 
     private static Long number(JsonNode node) {

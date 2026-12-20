@@ -9,15 +9,19 @@ import java.util.List;
  */
 public record SimpleTypeView(
         String packageName,
-        List<String> imports,
+        ImportList importList,
         List<String> annotations,
         String name,
         List<String> values,
         String text) {
 
     public SimpleTypeView {
-        imports = List.copyOf(imports);
         annotations = List.copyOf(annotations);
         values = List.copyOf(values);
+    }
+
+    /** Qualified names to import, read at render time. */
+    public List<String> imports() {
+        return importList.all();
     }
 }

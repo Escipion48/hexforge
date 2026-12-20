@@ -47,10 +47,10 @@ final class Fields {
                 type instanceof TypeRef.Scalar(ScalarType scalar) && scalar == ScalarType.STRING;
         return new FieldView(
                 field.name(),
-                imports.type(type),
+                imports.type(type, field.nullable()),
                 field.nullable(),
                 !field.nullable() && !primitive,
-                holder == Holder.RECORD ? copy : null,
+                copy,
                 holder == Holder.CLASS ? mutableCopy : null,
                 constraints.notBlank(),
                 constraints.min().isPresent() ? constraints.min().getAsLong() : null,
@@ -61,7 +61,8 @@ final class Fields {
                 sized ? (isString ? "length()" : "size()") : null,
                 patternConstant,
                 patternLiteral,
-                field.sensitive());
+                field.sensitive(),
+                field.getterName());
     }
 
     /** {@code createdAt} to {@code CREATED_AT}. */

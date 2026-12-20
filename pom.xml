@@ -34,6 +34,11 @@
         <json-schema-validator.version>2.0.7</json-schema-validator.version>
         <slf4j.version>2.0.17</slf4j.version>
         <jte.version>3.2.5</jte.version>
+        <!-- versions generated projects build against; CompileGoldenTest compiles the goldens with them -->
+        <generated.jmolecules.version>2025.0.2</generated.jmolecules.version>
+        <generated.spring-modulith.version>2.1.2</generated.spring-modulith.version>
+        <generated.spring.version>7.0.9</generated.spring.version>
+        <generated.lombok.version>1.18.48</generated.lombok.version>
         <!-- google-java-format reads javac internals; needed wherever it runs (tests, CLI) -->
         <javac.exports>--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</javac.exports>
 
@@ -151,6 +156,10 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <!-- jacoco agent + javac internals for google-java-format -->
+                        <argLine>@{argLine} ${javac.exports}</argLine>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

@@ -12,6 +12,11 @@ public sealed interface TypeRef
     /** Java source text of the type as used in generated code, e.g. {@code List<Long>}. */
     String javaName();
 
+    /** Whether this is the given scalar type. */
+    default boolean is(ScalarType scalar) {
+        return this instanceof Scalar(ScalarType type) && type == scalar;
+    }
+
     /** Built-in scalar type. */
     record Scalar(ScalarType type) implements TypeRef {
         @Override

@@ -1,6 +1,5 @@
 @import io.github.escipion48.hexforge.engine.view.RecordView
 @import io.github.escipion48.hexforge.engine.view.FieldView
-@import gg.jte.support.ForSupport
 @param RecordView v
 package ${v.packageName()};
 
@@ -34,7 +33,7 @@ public record ${v.name()}(${v.components()}) {
 
     @Override
     public String toString() {
-        return "${v.name()}["@for(var e : ForSupport.of(v.fields())) + "@if(!e.isFirst()), @endif${e.get().name()}=" + ${e.get().toStringValue()}@endfor + "]";
+        return ${v.toStringExpression()};
     }
 @endif
 }

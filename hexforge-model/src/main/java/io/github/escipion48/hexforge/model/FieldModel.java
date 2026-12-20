@@ -16,4 +16,13 @@ public record FieldModel(
         Objects.requireNonNull(type, "type should not be null");
         Objects.requireNonNull(constraints, "constraints should not be null");
     }
+
+    /**
+     * Getter name: {@code getName}, or {@code isName} for a non-nullable {@code boolean} (as
+     * Lombok).
+     */
+    public String getterName() {
+        String prefix = type.is(ScalarType.BOOLEAN) && !nullable ? "is" : "get";
+        return prefix + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    }
 }

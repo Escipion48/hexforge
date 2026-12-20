@@ -23,7 +23,7 @@ if (${f.guard()}@if(f.bigDecimal())${f.name()}.compareTo(BigDecimal.valueOf(${Fi
 }
 @endif
 @if(f.sizeAccessor() != null)
-if (${f.guard()}(@if(f.sizeMin() != null)${f.name()}.${f.sizeAccessor()} < ${FieldView.literal(f.sizeMin())}@endif@if(f.sizeMin() != null && f.sizeMax() != null) || @endif@if(f.sizeMax() != null)${f.name()}.${f.sizeAccessor()} > ${FieldView.literal(f.sizeMax())}@endif)) {
+if (${f.sizeCondition()}) {
     throw new IllegalArgumentException("${f.sizeMessage()}");
 }
 @endif

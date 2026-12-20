@@ -52,7 +52,7 @@ These apply to value objects, domain events, commands, queries, aggregates and e
 | `entity Y` | `Y.java` | same as an aggregate, with `@Entity` and without version |
 | `domainEvent E` | `event/E.java` | `@DomainEvent public record E(...)` with the common checks; `@NamedInterface("events")` on the type when `exposed` |
 | `service S` | `S.java` | `@Service` (jMolecules) class; methods throw `UnsupportedOperationException("hexforge: implement with TDD")`; a private constructor when every method is static |
-| `throws: [N]` | `NException.java` | `public class NException extends RuntimeException` with a `(String message)` constructor |
+| `throws: [N]` | `NException.java` | `public class NException extends RuntimeException` with `@Serial serialVersionUID = 1L` and a `(String message)` constructor |
 | `crud` read/update/delete | `XNotFoundException.java` | `extends RuntimeException`, constructor `(<IdentityType> id)`, message `X <id> not found` |
 
 #### Aggregates and entities

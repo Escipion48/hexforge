@@ -10,14 +10,13 @@ import java.util.List;
  */
 public record RecordView(
         String packageName,
-        List<String> imports,
+        ImportList importList,
         String javadoc,
         List<String> annotations,
         String name,
         List<FieldView> fields) {
 
     public RecordView {
-        imports = List.copyOf(imports);
         annotations = List.copyOf(annotations);
         fields = List.copyOf(fields);
     }
@@ -32,11 +31,41 @@ public record RecordView(
                 .anyMatch(f -> f.nullChecked() || f.constrained() || f.copy() != null);
     }
 
+    /**
+     * Body of {@code toString()} masking sensitive fields, with adjacent literals merged: {@code
+     * "Login[username=" + username + ", password=****]"}.
+     */
+    public String toStringExpression() {
+        StringBuilder expression = new StringBuilder("\"").append(name).append('[');
+        boolean inLiteral = true;
+        for (int i = 0; i < fields.size(); i++) {
+            FieldView field = fields.get(i);
+            if (!inLiteral) {
+                expression.append(" + \"");
+                inLiteral = true;
+            }
+            expression.append(i == 0 ? "" : ", ").append(field.name()).append('=');
+            if (field.sensitive() && !field.nullable()) {
+                expression.append("****");
+            } else {
+                expression.append("\" + ").append(field.toStringValue());
+                inLiteral = false;
+            }
+        }
+        expression.append(inLiteral ? "]\"" : " + \"]\"");
+        return expression.toString();
+    }
+
     public boolean hasSensitiveField() {
         return fields.stream().anyMatch(FieldView::sensitive);
     }
 
     public List<FieldView> patternFields() {
         return fields.stream().filter(f -> f.patternConstant() != null).toList();
+    }
+
+    /** Qualified names to import, read at render time. */
+    public List<String> imports() {
+        return importList.all();
     }
 }

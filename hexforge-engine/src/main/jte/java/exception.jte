@@ -2,12 +2,15 @@
 @param SimpleTypeView v
 package ${v.packageName()};
 
+import java.io.Serial;
 @for(String i : v.imports())
 import ${i};
 @endfor
 
 /** ${v.text()} */
 public class ${v.name()} extends RuntimeException {
+
+    @Serial private static final long serialVersionUID = 1L;
 
 @if(v.values().isEmpty())
     public ${v.name()}(String message) {

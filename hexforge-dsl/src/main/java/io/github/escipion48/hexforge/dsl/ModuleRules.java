@@ -348,12 +348,7 @@ final class ModuleRules {
         List<String> problems = new ArrayList<>();
         switch (crud) {
             case CREATE -> {
-                List<FieldModel> expected = new ArrayList<>();
-                if (!isUuid(identity)) {
-                    expected.add(identity);
-                }
-                expected.addAll(root.fields());
-                requireExactly(operation, expected, root, problems);
+                requireExactly(operation, root.createParameters(), root, problems);
                 if (operation.returns().map(t -> !t.equals(identity.type())).orElse(false)) {
                     problems.add(
                             "returns the new identity ("
@@ -463,11 +458,6 @@ final class ModuleRules {
         return a.name().equals(b.name())
                 && a.type().equals(b.type())
                 && a.nullable() == b.nullable();
-    }
-
-    private static boolean isUuid(FieldModel field) {
-        return field.type() instanceof TypeRef.Scalar(var scalar)
-                && scalar == io.github.escipion48.hexforge.model.ScalarType.UUID;
     }
 
     private static String typeText(FieldModel field) {

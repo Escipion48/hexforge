@@ -14,6 +14,7 @@ package io.github.escipion48.hexforge.engine.view;
  * @param sizeAccessor {@code length()} or {@code size()} when a size bound exists, else null
  * @param patternConstant name of the {@code Pattern} constant, or null
  * @param patternLiteral the regular expression as a Java string literal, or null
+ * @param getter getter name for classes: {@code getName} or {@code isName}
  */
 public record FieldView(
         String name,
@@ -31,7 +32,8 @@ public record FieldView(
         String sizeAccessor,
         String patternConstant,
         String patternLiteral,
-        boolean sensitive) {
+        boolean sensitive,
+        String getter) {
 
     /** Whether the field has a constraint check besides the null check. */
     public boolean constrained() {
@@ -62,9 +64,19 @@ public record FieldView(
         return nullable ? "(" + name + " == null ? null : \"****\")" : "\"****\"";
     }
 
-    /** Getter name for classes: {@code getName}. */
-    public String getter() {
-        return "get" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    /** Condition of a failed size check, with the null guard of nullable fields. */
+    public String sizeCondition() {
+        String size = name + "." + sizeAccessor;
+        String tooSmall = sizeMin == null ? null : size + " < " + literal(sizeMin);
+        String tooBig = sizeMax == null ? null : size + " > " + literal(sizeMax);
+        String failed =
+                tooSmall != null && tooBig != null
+                        ? tooSmall + " || " + tooBig
+                        : tooSmall != null ? tooSmall : tooBig;
+        if (!nullable) {
+            return failed;
+        }
+        return guard() + (tooSmall != null && tooBig != null ? "(" + failed + ")" : failed);
     }
 
     /** Message of a size check, e.g. {@code size should be between 1 and 20}. */

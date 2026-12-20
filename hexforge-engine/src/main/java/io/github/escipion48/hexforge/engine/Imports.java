@@ -1,5 +1,6 @@
 package io.github.escipion48.hexforge.engine;
 
+import io.github.escipion48.hexforge.engine.view.ImportList;
 import io.github.escipion48.hexforge.model.ScalarType;
 import io.github.escipion48.hexforge.model.TypeRef;
 import io.github.escipion48.hexforge.model.TypeRef.DeclaredKind;
@@ -14,12 +15,16 @@ import java.util.TreeSet;
  * can be imported, the qualified name when that simple name already means another type in the file.
  * Types of the module and the file's own class claim their simple names first.
  */
-public final class Imports {
+public final class Imports implements ImportList {
+
+    private static final List<String> CHECK_IMPORTS =
+            List.of("java.math.BigDecimal", "java.util.Objects", "java.util.regex.Pattern");
 
     private final String currentPackage;
     private final ModulePackages packages;
     private final Map<String, String> claimed = new HashMap<>();
     private final Set<String> imports = new TreeSet<>();
+    private boolean checks;
 
     /**
      * @param className the class generated in this file
@@ -66,6 +71,14 @@ public final class Imports {
         };
     }
 
+    /**
+     * Text for the type of a field or parameter; a nullable primitive is boxed ({@code long?} is
+     * {@code Long}).
+     */
+    public String type(TypeRef type, boolean nullable) {
+        return nullable ? boxed(type) : type(type);
+    }
+
     private String boxed(TypeRef type) {
         if (type instanceof TypeRef.Scalar(ScalarType scalar) && scalar.isPrimitive()) {
             return scalar.boxedName();
@@ -73,9 +86,27 @@ public final class Imports {
         return type(type);
     }
 
-    /** Imports collected so far, sorted. */
+    /**
+     * Imports collected so far, sorted; with {@link #withChecks()} also those field checks may
+     * need.
+     */
+    @Override
     public List<String> all() {
-        return List.copyOf(imports);
+        if (!checks) {
+            return List.copyOf(imports);
+        }
+        Set<String> all = new TreeSet<>(imports);
+        all.addAll(CHECK_IMPORTS);
+        return List.copyOf(all);
+    }
+
+    /**
+     * Adds the imports field checks may need ({@code BigDecimal}, {@code Objects}, {@code
+     * Pattern}); the formatter removes those left unused.
+     */
+    public Imports withChecks() {
+        checks = true;
+        return this;
     }
 
     private String qualifiedName(String name, DeclaredKind kind) {

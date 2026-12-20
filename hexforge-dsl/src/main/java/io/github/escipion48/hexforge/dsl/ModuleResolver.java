@@ -467,16 +467,12 @@ final class ModuleResolver {
             exceptions.add(name + "Exception");
         }
         if (crud.isPresent() && crud.get().loadsById() && aggregateRoot.isPresent()) {
-            String notFound = notFound(aggregateRoot.get().name());
+            String notFound = aggregateRoot.get().notFoundException();
             if (!exceptions.contains(notFound)) {
                 exceptions.add(notFound);
             }
         }
         return new OperationModel(kind, operation.name(), fields, returns, crud, exceptions);
-    }
-
-    static String notFound(String aggregate) {
-        return aggregate + "NotFoundException";
     }
 
     /** Every exception class of the module, in order of first appearance. */
@@ -491,7 +487,7 @@ final class ModuleResolver {
                     operation.crud() != null
                             && CrudOperation.fromKeyword(operation.crud()).loadsById();
             if (loadsById && aggregateRoot.isPresent()) {
-                exceptions.add(notFound(aggregateRoot.get().name()));
+                exceptions.add(aggregateRoot.get().notFoundException());
             }
         }
         return List.copyOf(exceptions);

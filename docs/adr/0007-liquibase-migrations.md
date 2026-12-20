@@ -7,4 +7,4 @@ The `jpa` kit writes `db/changelog/modules/<module>/NNN-*.yaml`; the master chan
 
 ## Consequences
 + Real, reviewable schema history and validation that entities match the schema.
-- Projects using `create-drop` (TrainFyre today) must migrate before adopting hexforge.
+- Projects using `create-drop` must migrate before adopting hexforge.

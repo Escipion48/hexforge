@@ -6,7 +6,8 @@ hexforge: a deterministic generator of hexagonal modular-monolith module skeleto
 
 - Claude implements hexforge autonomously (this is not a thesis project; there is no author-only production code rule here). TDD is still the default: test first for DSL rules, writer behaviour and templates (golden tests).
 - The author reviews two things before they are considered done: changes to the language (`docs/DSL.md`, the JSON Schema) and changes to templates, because they encode the standard.
-- The reference standard is TrainFyre's backend (`D:\Jetbrains\IntelliJ IDEA\2026-TrainFyre\backend\TrainFyre`). When in doubt about how generated code should look, read the equivalent file there. Deliberate differences are listed in `docs/GENERATED_CODE.md`.
+- hexforge is a general tool: anyone must be able to go from nothing to a complete product with it and its docs alone. The standard is `docs/` (mainly `GENERATED_CODE.md` and `TESTING.md`), and it is normative. Never mention TrainFyre, its packages or its types in docs, examples, templates, code or tests.
+- TrainFyre's backend (`D:\Jetbrains\IntelliJ IDEA\2026-TrainFyre\backend\TrainFyre`) is where the standard was derived from, not a parent project. Read it for ideas when a doc is silent, then write the decision into the docs in general terms. When the docs and TrainFyre disagree, the docs win.
 - Decisions that change the design get an ADR in `docs/adr/`.
 
 ## Conventions
@@ -28,7 +29,7 @@ JDK 27 required. On Windows use `mvnw.cmd`.
 java -jar hexforge-cli/target/hexforge-cli-0.1.0-SNAPSHOT-all.jar validate examples/*.hexforge.yaml
 ```
 
-Planned (not yet implemented): `./mvnw verify -Pit` (sample project integration with Docker, M6), `-Dhexforge.golden.update=true` (refresh golden files, M2).
+`./mvnw test -pl hexforge-engine -Dtest=GoldenTest -Dhexforge.golden.update=true` rewrites the golden files; review their diff (it is the template review). Planned: `./mvnw verify -Pit` (sample project integration with Docker, M6).
 
 ## Layout
 
@@ -39,5 +40,7 @@ Maven multi-module, group `io.github.escipion48.hexforge`, root package `io.gith
 
 - Reference modules live in `examples/` (with `examples/.hexforge/project.yaml`); dsl and cli tests read them through `../examples`, and `ValidationRulesTest` checks that the rule codes in DSL.md match the tested ones.
 - In YAML flow style a nullable type must be quoted: `{ id: "UUID?" }`.
+- google-java-format runs inside the engine and needs `--add-exports` of `jdk.compiler` internals (`javac.exports` in the parent pom): surefire gets it through `argLine`, the CLI jar will need it in its manifest when `generate` lands.
+- JTE templates live in `hexforge-engine/src/main/jte` and render typed views from `engine.view`; logic goes in the views, templates only arrange text.
 - palantir-java-format does not work on JDK 27; the formatter is google-java-format 2.x in AOSP style (ADR-0003).
 - picocli tests must disable ANSI colours (`Help.Ansi.OFF`) to compare output.

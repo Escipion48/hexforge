@@ -8,7 +8,7 @@ You describe a module (a "slice", e.g. `users`) in a small YAML language whose k
 
 ## Why
 
-A hexagonal module with CQRS has a lot of high-quality but repetitive code. In TrainFyre's `network` module about half of the production files are structural (ports, commands, use cases, adapters, DTOs). Writing them by hand is slow and they drift apart. hexforge makes that part instant and identical every time, so the human effort goes to the domain.
+A hexagonal module with CQRS has a lot of high-quality but repetitive code. In a typical module of a production modular monolith about half of the production files are structural (ports, commands, use cases, adapters, DTOs). Writing them by hand is slow and they drift apart. hexforge makes that part instant and identical every time, so the human effort goes to the domain.
 
 ## How it fits in a development cycle
 

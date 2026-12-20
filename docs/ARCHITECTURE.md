@@ -42,7 +42,7 @@ JTE in plain-text mode, precompiled at build time (ADR-0003). One template per g
 ## Determinism
 
 - Maps are `LinkedHashMap` / sorted; no timestamps or random values in output.
-- Output is formatted with google-java-format in AOSP style (4-space indentation, like TrainFyre) so templates do not fight whitespace.
+- Output is formatted with google-java-format in AOSP style (4-space indentation) so templates do not fight whitespace.
 - Golden tests fail on any byte change.
 
 ## Writer
@@ -54,7 +54,7 @@ JTE in plain-text mode, precompiled at build time (ADR-0003). One template per g
 ## CLI
 
 ```
-hexforge init --base-package es.codeurjc.students.trainfyre --java 27 [--dir .]
+hexforge init --base-package com.example.app --java 27 [--dir .]
 hexforge validate users.hexforge.yaml
 hexforge generate users.hexforge.yaml [--dry-run] [--skip-existing]
 hexforge version

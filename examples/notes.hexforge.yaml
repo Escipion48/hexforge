@@ -50,23 +50,23 @@ domainEvent:
 service:
   NoteAccessPolicy:
     methods:
-      - static void assertCanEdit(ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser requester, Note note)
+      - static void assertCanEdit(ext:com.example.app.security.domain.AuthenticatedUser requester, Note note)
 
 command:
   WriteNote:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       title: { type: String, notBlank: true, size: { max: 200 } }
       body: String
     returns: UUID
   PinNote:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
     throws: [NoteAccessDenied]
   CommentOnNote:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
       id: UUID
       text: { type: String, notBlank: true, size: { min: 1, max: 2000 } }
     returns: UUID
@@ -75,7 +75,7 @@ command:
 queryModel:
   GetMyNotes:
     fields:
-      requester: ext:es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser
+      requester: ext:com.example.app.security.domain.AuthenticatedUser
     returns: List<NoteSummary>
 
 secondaryPort:

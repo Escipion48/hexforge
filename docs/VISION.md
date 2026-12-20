@@ -2,7 +2,7 @@
 
 ## Problem
 
-Building a backend module the way TrainFyre does (hexagonal, logical CQRS, jMolecules, Spring Modulith, ArchUnit) gives high-quality, well-documented code, but a large part of it is structural and repeated in every module:
+Building a backend module as a hexagonal modular monolith (hexagonal, logical CQRS, jMolecules, Spring Modulith, ArchUnit) gives high-quality, well-documented code, but a large part of it is structural and repeated in every module:
 
 - one `UseCase` interface, one `Command`/`Query` record and one `Service` per operation;
 - `package-info.java` files carrying jMolecules stereotypes;
@@ -10,7 +10,7 @@ Building a backend module the way TrainFyre does (hexagonal, logical CQRS, jMole
 - controllers, request/response records, exception handlers;
 - validation and boilerplate tests for all of the above.
 
-Measured on TrainFyre's `network` module (110 production files, 4,230 lines):
+Measured on a module of the production modular monolith the standard was derived from (110 production files, 4,230 lines):
 
 | Layer | Files | Lines | Structural share (estimate) |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Writing this by hand is slow, error-prone and lets modules drift from the standa
 ## Goals
 
 1. Generate a complete module skeleton from one YAML file, in seconds, deterministically.
-2. Output indistinguishable from a hand-written TrainFyre module of the same shape.
+2. Output indistinguishable from a hand-written module of the same shape that follows the standard (GENERATED_CODE.md).
 3. Generated code compiles and passes architecture verification (ArchUnit hexagonal rules, jMolecules rules, `ApplicationModules.verify()`) and the generated tests, with no manual edits.
 4. Basic CRUD patterns (create, read, update, delete, list) are generated with their tests; everything else is an explicit empty spot for TDD.
 5. Pluggable adapter kits so a new technology (Mongo, S3, events) is a new kit, not a fork.
@@ -55,5 +55,5 @@ Writing this by hand is slow, error-prone and lets modules drift from the standa
 | Generated files needing structural edits before TDD | 0 |
 | Architecture tests on a generated project | 100 % green |
 | Generated tests | 100 % green, coverage of generated CRUD code >= 90 % |
-| Diff vs TrainFyre `users` regenerated from its YAML | only business logic and documented differences |
+| Diff vs a hand-written module regenerated from its YAML | only business logic and documented differences |
 | Development time saved per module | 30-40 % (structure is instant; domain and logic tests remain manual) |

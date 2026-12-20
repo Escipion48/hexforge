@@ -10,15 +10,15 @@ Two different things: tests **of** hexforge and tests hexforge **generates**.
 | Template | each template renders the expected text for a small model | JUnit 5 |
 | Golden | `src/test/resources/golden/<case>/input.hexforge.yaml` → `expected/**` byte-for-byte. Update with `-Dhexforge.golden.update=true`, reviewed in the diff. | JUnit 5 dynamic tests |
 | Sample project (IT) | `hexforge init` + `generate` of 3 reference modules into a temp Maven project, then `mvn verify` on it: compiles, ArchUnit, jMolecules rules, `ApplicationModules.verify()`, generated tests (PostgreSQL via Testcontainers) | `hexforge-it`, Maven Invoker or ProcessBuilder, Docker |
-| Fidelity | regenerate TrainFyre `users` from its YAML and diff against the real module; differences must be listed in GENERATED_CODE.md | manual script, run per release |
+| Fidelity (maintainers) | regenerate a hand-written reference module from its YAML and diff; every difference is business logic or a choice listed in GENERATED_CODE.md | manual, per release |
 
-Reference modules for golden and IT: `users` (mirrors TrainFyre: ownership, `ext:` types, sensitive fields; it has no `@Entity`), `catalog` (pure CRUD, list/slice, an entity with a non-UUID identity), `notes` (commands without CRUD, an entity, events). Together they cover every element of the language.
+Reference modules for golden and IT: `users` (ownership, `ext:` types, sensitive fields; it has no `@Entity`), `catalog` (every `crud` value, list/slice, constraints), `notes` (commands without CRUD, an entity, events). Together they cover every element of the language.
 
 Coverage target for hexforge itself: 90 % lines, 100 % of DSL validation rules.
 
 ## Tests hexforge generates
 
-Conventions follow TrainFyre's `/tests` skill: package-private `{Class}Test`, `should[Behaviour]When[Condition]`, one requirement per test, parameterized cases with readable names, AssertJ, Arrange-Act-Assert, suffixes `IntegrationTest` / `E2ETest` for Docker tests.
+Conventions: package-private `{Class}Test`, `should[Behaviour]When[Condition]`, one requirement per test, parameterized cases with readable names, AssertJ, Arrange-Act-Assert, suffixes `IntegrationTest` / `E2ETest` for Docker tests.
 
 | Target | Generated test | Content |
 |---|---|---|

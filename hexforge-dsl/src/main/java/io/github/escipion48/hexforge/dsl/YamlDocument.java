@@ -55,7 +55,7 @@ final class YamlDocument {
                 return Loaded.failed(
                         List.of(
                                 Diagnostic.error(
-                                        "yaml-syntax",
+                                        RuleCodes.YAML_SYNTAX,
                                         "the file is empty",
                                         SourceLocation.of(source))));
             }
@@ -64,14 +64,14 @@ final class YamlDocument {
             return Loaded.failed(
                     List.of(
                             Diagnostic.error(
-                                    "yaml-syntax",
+                                    RuleCodes.YAML_SYNTAX,
                                     "duplicate key '" + duplicate.name + "'",
                                     duplicate.at)));
         } catch (JacksonException exception) {
             return Loaded.failed(
                     List.of(
                             Diagnostic.error(
-                                    "yaml-syntax",
+                                    RuleCodes.YAML_SYNTAX,
                                     firstLine(exception.getOriginalMessage()),
                                     location(source, exception.getLocation()))));
         }
@@ -109,41 +109,55 @@ final class YamlDocument {
     }
 
     private static Map<String, SourceLocation> index(String source, String text) {
-        Map<String, SourceLocation> locations = new HashMap<>();
-        Deque<Frame> stack = new ArrayDeque<>();
+        Indexer indexer = new Indexer();
         try (JsonParser parser = INDEXER.createParser(text)) {
             JsonToken token;
             while ((token = parser.nextToken()) != null) {
                 SourceLocation here = location(source, parser.currentTokenLocation());
-                if (token == JsonToken.PROPERTY_NAME) {
-                    Frame frame = stack.element();
-                    if (!frame.names.add(parser.currentName())) {
-                        throw new DuplicateKey(parser.currentName(), here);
-                    }
-                    frame.pending = child(frame.pointer, parser.currentName());
-                    locations.putIfAbsent(frame.pending, here);
-                    continue;
-                }
-                if (token == JsonToken.END_OBJECT || token == JsonToken.END_ARRAY) {
-                    stack.pop();
-                    continue;
-                }
-                String pointer;
-                if (stack.isEmpty()) {
-                    pointer = "";
-                } else if (stack.element().array) {
-                    Frame frame = stack.element();
-                    pointer = child(frame.pointer, frame.index++);
-                } else {
-                    pointer = stack.element().pending;
-                }
-                locations.putIfAbsent(pointer, here);
-                if (token == JsonToken.START_OBJECT || token == JsonToken.START_ARRAY) {
-                    stack.push(new Frame(pointer, token == JsonToken.START_ARRAY));
+                switch (token) {
+                    case PROPERTY_NAME -> indexer.key(parser.currentName(), here);
+                    case END_OBJECT, END_ARRAY -> indexer.close();
+                    default -> indexer.value(token, here);
                 }
             }
         }
-        return locations;
+        return indexer.locations;
+    }
+
+    /** Tracks the JSON pointer of every token while the YAML streams by. */
+    private static final class Indexer {
+        private final Map<String, SourceLocation> locations = new HashMap<>();
+        private final Deque<Frame> stack = new ArrayDeque<>();
+
+        void key(String name, SourceLocation here) {
+            Frame frame = stack.element();
+            if (!frame.names.add(name)) {
+                throw new DuplicateKey(name, here);
+            }
+            frame.pending = child(frame.pointer, name);
+            locations.putIfAbsent(frame.pending, here);
+        }
+
+        void close() {
+            stack.pop();
+        }
+
+        void value(JsonToken token, SourceLocation here) {
+            String pointer = currentPointer();
+            locations.putIfAbsent(pointer, here);
+            if (token == JsonToken.START_OBJECT || token == JsonToken.START_ARRAY) {
+                stack.push(new Frame(pointer, token == JsonToken.START_ARRAY));
+            }
+        }
+
+        /** Pointer of the value being read: the root, the next array item or the pending key. */
+        private String currentPointer() {
+            if (stack.isEmpty()) {
+                return "";
+            }
+            Frame frame = stack.element();
+            return frame.array ? child(frame.pointer, frame.index++) : frame.pending;
+        }
     }
 
     private static SourceLocation location(String source, TokenStreamLocation location) {

@@ -7,7 +7,6 @@ import io.github.escipion48.hexforge.model.TypeRef.DeclaredKind;
 import io.github.escipion48.hexforge.model.TypeRef.PageKind;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Parses and resolves type expressions:
@@ -19,13 +18,6 @@ import java.util.regex.Pattern;
  * </pre>
  */
 final class TypeParser {
-
-    static final String TYPE_SYNTAX = "type-syntax";
-    static final String UNKNOWN_TYPE = "unknown-type";
-
-    private static final Pattern QUALIFIED =
-            Pattern.compile("[a-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\\.[A-Z][A-Za-z0-9_]*");
-    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
     private final Map<String, DeclaredKind> declared;
 
@@ -62,7 +54,7 @@ final class TypeParser {
         if (cursor.consume("ext:")) {
             String qualified =
                     cursor.takeWhile(c -> Character.isLetterOrDigit(c) || c == '_' || c == '.');
-            if (!QUALIFIED.matcher(qualified).matches()) {
+            if (!Identifiers.isQualifiedType(qualified)) {
                 throw syntax(
                         cursor.original,
                         "'ext:"
@@ -73,7 +65,7 @@ final class TypeParser {
             return new TypeRef.External(qualified);
         }
         String name = cursor.takeWhile(c -> Character.isLetterOrDigit(c) || c == '_');
-        if (!IDENTIFIER.matcher(name).matches()) {
+        if (!Identifiers.isIdentifier(name)) {
             throw syntax(cursor.original, "a type name is expected at '" + cursor.rest() + "'");
         }
         cursor.skipSpaces();
@@ -97,7 +89,7 @@ final class TypeParser {
             case "SliceResponse" -> new TypeRef.PageResult(PageKind.SLICE, element);
             default ->
                     throw new InvalidSpecException(
-                            UNKNOWN_TYPE,
+                            RuleCodes.UNKNOWN_TYPE,
                             "'"
                                     + name
                                     + "' does not take a type argument; generic types are"
@@ -124,7 +116,7 @@ final class TypeParser {
             throw syntax(original, name + " needs a type argument, e.g. " + name + "<String>");
         }
         throw new InvalidSpecException(
-                UNKNOWN_TYPE,
+                RuleCodes.UNKNOWN_TYPE,
                 "unknown type '"
                         + name
                         + "': not a scalar, nor a type of this module; use ext:<qualified.Name>"
@@ -133,7 +125,7 @@ final class TypeParser {
 
     private static InvalidSpecException syntax(String text, String detail) {
         return new InvalidSpecException(
-                TYPE_SYNTAX, "invalid type '" + text.strip() + "': " + detail);
+                RuleCodes.TYPE_SYNTAX, "invalid type '" + text.strip() + "': " + detail);
     }
 
     private static final class Cursor {

@@ -92,7 +92,7 @@ class CreateOnlyWriterTest {
     }
 
     @Test
-    void shouldRecordTheSha256OfEachFileWhenWriting() throws IOException {
+    void shouldRecordTheSha256OfEachFileWhenWriting() {
         writer.write(project, plan(A), WriteMode.CREATE);
 
         assertThat(Manifest.read(project).files())

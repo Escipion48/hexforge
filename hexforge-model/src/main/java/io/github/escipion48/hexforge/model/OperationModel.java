@@ -28,6 +28,17 @@ public record OperationModel(
         exceptions = List.copyOf(exceptions);
     }
 
+    /** Suffix of every domain exception class. */
+    public static final String EXCEPTION_SUFFIX = "Exception";
+
+    /**
+     * Class of an exception declared in {@code throws} or {@code errors}: {@code X} is {@code
+     * XException}.
+     */
+    public static String exceptionClass(String declaredName) {
+        return declaredName + EXCEPTION_SUFFIX;
+    }
+
     /** {@code CreateUserCommand} or {@code GetUserByIdQuery}. */
     public String inputClass() {
         return name + kind.suffix();

@@ -23,7 +23,7 @@ public final class Imports implements ImportList {
     private final String currentPackage;
     private final ModulePackages packages;
     private final Map<String, String> claimed = new HashMap<>();
-    private final Set<String> imports = new TreeSet<>();
+    private final Set<String> qualifiedNames = new TreeSet<>();
     private boolean checks;
 
     /**
@@ -51,7 +51,7 @@ public final class Imports implements ImportList {
             return qualifiedName;
         }
         if (!packageName.equals(currentPackage) && !packageName.equals("java.lang")) {
-            imports.add(qualifiedName);
+            qualifiedNames.add(qualifiedName);
         }
         return simpleName;
     }
@@ -93,9 +93,9 @@ public final class Imports implements ImportList {
     @Override
     public List<String> all() {
         if (!checks) {
-            return List.copyOf(imports);
+            return List.copyOf(qualifiedNames);
         }
-        Set<String> all = new TreeSet<>(imports);
+        Set<String> all = new TreeSet<>(qualifiedNames);
         all.addAll(CHECK_IMPORTS);
         return List.copyOf(all);
     }

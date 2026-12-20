@@ -670,7 +670,7 @@ class ValidationRulesTest {
         assertThat(loaded.diagnostics()).isEmpty();
     }
 
-    /** Every rule code is documented in DSL.md, and every documented code has a test case. */
+    /** The codes of {@link RuleCodes}, of the DSL.md table and of these cases are the same set. */
     @Test
     void shouldDocumentExactlyTheTestedRuleCodesWhenDslReferenceIsRead() throws IOException {
         String dsl = Files.readString(Path.of("..", "docs", "DSL.md"), StandardCharsets.UTF_8);
@@ -684,5 +684,6 @@ class ValidationRulesTest {
         invalidModules().map(Case::code).forEach(tested::add);
 
         assertThat(documented).isEqualTo(tested);
+        assertThat(documented).isEqualTo(new TreeSet<>(RuleCodes.ALL));
     }
 }

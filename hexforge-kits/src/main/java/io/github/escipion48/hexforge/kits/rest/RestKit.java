@@ -68,7 +68,10 @@ public final class RestKit implements AdapterKit {
                 if (!automatic
                         && !adapter.errors().containsKey(exception)
                         && reported.add(exception)) {
-                    String name = exception.substring(0, exception.length() - "Exception".length());
+                    String name =
+                            exception.substring(
+                                    0,
+                                    exception.length() - OperationModel.EXCEPTION_SUFFIX.length());
                     diagnostics.add(
                             Diagnostic.error(
                                     "unmapped-exception",

@@ -42,7 +42,7 @@ final class DomainGenerator {
     }
 
     private void moduleInfo() {
-        Imports imports = context.imports(packages.root(), "package-info");
+        Imports imports = context.imports(packages.root(), GenerationContext.PACKAGE_INFO);
         String annotation =
                 "@"
                         + imports.use("org.springframework.modulith.ApplicationModule")
@@ -51,13 +51,13 @@ final class DomainGenerator {
                         + ")";
         context.write(
                 packages.root(),
-                "package-info",
+                GenerationContext.PACKAGE_INFO,
                 "java/package-info.jte",
                 new SimpleTypeView(
                         packages.root(),
                         imports,
                         List.of(annotation),
-                        "package-info",
+                        GenerationContext.PACKAGE_INFO,
                         List.of(),
                         context.module().displayName() + " module."));
     }
@@ -79,7 +79,8 @@ final class DomainGenerator {
                                     values,
                                     null));
             case ValueObjectModel.RecordType(String name, List<FieldModel> fields) ->
-                    context.record(packages.domain(), name, List.of(annotation), fields, imports);
+                    context.writeRecord(
+                            packages.domain(), name, List.of(annotation), fields, imports);
         }
     }
 
@@ -190,7 +191,8 @@ final class DomainGenerator {
                             + imports.use("org.springframework.modulith.NamedInterface")
                             + "(\"events\")");
         }
-        context.record(packages.domainEvent(), event.name(), annotations, event.fields(), imports);
+        context.writeRecord(
+                packages.domainEvent(), event.name(), annotations, event.fields(), imports);
     }
 
     private void exception(String name) {

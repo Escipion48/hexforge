@@ -48,14 +48,19 @@ final class ApplicationGenerator {
     }
 
     private void packageInfo(String packageName, String annotation, String text) {
-        Imports imports = context.imports(packageName, "package-info");
+        Imports imports = context.imports(packageName, GenerationContext.PACKAGE_INFO);
         String used = "@" + imports.use(annotation);
         context.write(
                 packageName,
-                "package-info",
+                GenerationContext.PACKAGE_INFO,
                 "java/package-info.jte",
                 new SimpleTypeView(
-                        packageName, imports, List.of(used), "package-info", List.of(), text));
+                        packageName,
+                        imports,
+                        List.of(used),
+                        GenerationContext.PACKAGE_INFO,
+                        List.of(),
+                        text));
     }
 
     private void operation(OperationModel operation) {
@@ -66,7 +71,7 @@ final class ApplicationGenerator {
                 command
                         ? "org.jmolecules.architecture.cqrs.Command"
                         : "org.jmolecules.architecture.cqrs.QueryModel";
-        context.record(
+        context.writeRecord(
                 inputPackage,
                 operation.inputClass(),
                 List.of("@" + recordImports.use(stereotype)),
@@ -198,9 +203,9 @@ final class ApplicationGenerator {
             if (kind == DeclaredKind.AGGREGATE_ROOT) {
                 return "aggregate";
             }
-            Optional<ValueObjectModel.RecordType> record = recordValueObject(name);
-            if (record.isPresent()
-                    && record.get().fields().stream()
+            Optional<ValueObjectModel.RecordType> valueObject = recordValueObject(name);
+            if (valueObject.isPresent()
+                    && valueObject.get().fields().stream()
                             .allMatch(f -> stateField(root, f).isPresent())) {
                 return "record";
             }

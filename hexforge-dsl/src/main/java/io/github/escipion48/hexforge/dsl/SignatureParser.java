@@ -7,8 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Parses Java-like method signatures: {@code [static] [ReturnType] name(Type param, ...)}. No
@@ -16,11 +14,7 @@ import java.util.regex.Pattern;
  */
 final class SignatureParser {
 
-    static final String SIGNATURE_SYNTAX = "signature-syntax";
-
-    private static final Pattern HEAD =
-            Pattern.compile("^(static\\s+)?(?:(.+?)\\s+)?([a-z][A-Za-z0-9]*)$");
-    private static final Pattern PARAMETER = Pattern.compile("^(.+?)\\s+([a-z][A-Za-z0-9]*)$");
+    private static final String STATIC = "static";
 
     private final TypeParser types;
 
@@ -34,16 +28,24 @@ final class SignatureParser {
         if (open < 0 || !signature.endsWith(")")) {
             throw syntax(text, "expected [static] [ReturnType] name(Type param, ...)");
         }
-        Matcher head = HEAD.matcher(signature.substring(0, open).strip());
-        if (!head.matches()) {
-            throw syntax(
-                    text, "expected [static] [ReturnType] name(...) with a camelCase method name");
-        }
-        Optional<ParsedType> returnType = returnType(head.group(2), text);
+        Identifiers.Trailing head =
+                Identifiers.trailingMemberName(signature.substring(0, open).strip())
+                        .orElseThrow(() ->
+                                syntax(
+                                        text,
+                                        "expected [static] [ReturnType] name(...) with a"
+                                                + " camelCase method name"));
+        String beforeName = head.before();
+        boolean isStatic =
+                beforeName.equals(STATIC)
+                        || beforeName.startsWith(STATIC)
+                                && Character.isWhitespace(beforeName.charAt(STATIC.length()));
+        String returnText = isStatic ? beforeName.substring(STATIC.length()).strip() : beforeName;
+        Optional<ParsedType> returnType =
+                returnType(returnText.isEmpty() ? null : returnText, text);
         List<MethodModel.Parameter> parameters =
                 parameters(signature.substring(open + 1, signature.length() - 1), text);
-        return new MethodModel(
-                head.group(1) != null, returnType.map(ParsedType::type), head.group(3), parameters);
+        return new MethodModel(isStatic, returnType.map(ParsedType::type), head.name(), parameters);
     }
 
     private Optional<ParsedType> returnType(String text, String signature)
@@ -69,15 +71,16 @@ final class SignatureParser {
         }
         Set<String> names = new HashSet<>();
         for (String part : splitTopLevel(text)) {
-            Matcher parameter = PARAMETER.matcher(part.strip());
-            if (!parameter.matches()) {
+            Optional<Identifiers.Trailing> parameter =
+                    Identifiers.trailingMemberName(part.strip()).filter(p -> !p.before().isEmpty());
+            if (parameter.isEmpty()) {
                 throw syntax(signature, "parameter '" + part.strip() + "' should be 'Type name'");
             }
-            String name = parameter.group(2);
+            String name = parameter.get().name();
             if (!names.add(name)) {
                 throw syntax(signature, "parameter '" + name + "' is declared twice");
             }
-            ParsedType type = types.parse(parameter.group(1));
+            ParsedType type = types.parse(parameter.get().before());
             parameters.add(new MethodModel.Parameter(name, type.type(), type.nullable()));
         }
         return parameters;
@@ -104,6 +107,6 @@ final class SignatureParser {
 
     private static InvalidSpecException syntax(String text, String detail) {
         return new InvalidSpecException(
-                SIGNATURE_SYNTAX, "invalid signature '" + text.strip() + "': " + detail);
+                RuleCodes.SIGNATURE_SYNTAX, "invalid signature '" + text.strip() + "': " + detail);
     }
 }

@@ -51,7 +51,7 @@ final class SchemaValidator {
                             (where.isEmpty() ? "" : where + ": ")
                                     + PATH_PREFIX.matcher(error.getMessage()).replaceFirst("");
                 };
-        return Diagnostic.error("schema", message, document.at(pointer));
+        return Diagnostic.error(RuleCodes.SCHEMA, message, document.at(pointer));
     }
 
     private static String in(String where) {

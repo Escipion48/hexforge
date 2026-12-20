@@ -69,14 +69,12 @@ public record FieldView(
         String size = name + "." + sizeAccessor;
         String tooSmall = sizeMin == null ? null : size + " < " + literal(sizeMin);
         String tooBig = sizeMax == null ? null : size + " > " + literal(sizeMax);
-        String failed =
-                tooSmall != null && tooBig != null
-                        ? tooSmall + " || " + tooBig
-                        : tooSmall != null ? tooSmall : tooBig;
-        if (!nullable) {
-            return failed;
+        if (tooSmall == null || tooBig == null) {
+            String failed = tooSmall != null ? tooSmall : tooBig;
+            return guard() + failed;
         }
-        return guard() + (tooSmall != null && tooBig != null ? "(" + failed + ")" : failed);
+        String failed = tooSmall + " || " + tooBig;
+        return nullable ? guard() + "(" + failed + ")" : failed;
     }
 
     /** Message of a size check, e.g. {@code size should be between 1 and 20}. */

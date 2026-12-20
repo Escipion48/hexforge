@@ -8,13 +8,13 @@ import java.util.List;
 /** Collects the diagnostics of one file. */
 final class Diagnostics {
 
-    private final List<Diagnostic> diagnostics = new ArrayList<>();
+    private final List<Diagnostic> collected = new ArrayList<>();
 
     void error(String code, String message, SourceLocation at) {
-        diagnostics.add(Diagnostic.error(code, message, at));
+        collected.add(Diagnostic.error(code, message, at));
     }
 
     List<Diagnostic> all() {
-        return List.copyOf(diagnostics);
+        return List.copyOf(collected);
     }
 }

@@ -60,15 +60,19 @@ final class ValidateCommand implements Callable<Integer> {
                             + ": note: no .hexforge/project.yaml found; requester types are not checked");
         }
         Optional<ProjectSettings> settings =
-                found instanceof Settings.Found(ProjectSettings projectSettings, Path root)
+                found instanceof Settings.Found(ProjectSettings projectSettings, var _)
                         ? Optional.of(projectSettings)
                         : Optional.empty();
         Loaded<ModuleModel> module = inputs.module(file, settings);
         long errors = ModuleInputs.errors(module.diagnostics());
-        out.println(
-                file
-                        + ": "
-                        + (errors == 0 ? "valid" : errors + (errors == 1 ? " error" : " errors")));
+        out.println(file + ": " + summary(errors));
         return errors == 0;
+    }
+
+    private static String summary(long errors) {
+        if (errors == 0) {
+            return "valid";
+        }
+        return errors + (errors == 1 ? " error" : " errors");
     }
 }

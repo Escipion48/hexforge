@@ -18,6 +18,9 @@ import java.util.Map;
 /** State of one generation: the module, where its files go and the files produced so far. */
 public final class GenerationContext {
 
+    /** File name, without extension, of a package description. */
+    public static final String PACKAGE_INFO = "package-info";
+
     private final ModuleModel module;
     private final ProjectSettings settings;
     private final ModulePackages packages;
@@ -66,7 +69,7 @@ public final class GenerationContext {
     }
 
     /** Renders and writes a record (value object, event, command or query). */
-    public void record(
+    public void writeRecord(
             String packageName,
             String name,
             List<String> annotations,

@@ -92,7 +92,7 @@ final class ModuleResolver {
     private ModuleModel resolve() {
         if (JavaNames.isKeyword(spec.module())) {
             diagnostics.error(
-                    "reserved-word",
+                    RuleCodes.RESERVED_WORD,
                     "module name '" + spec.module() + "' is a Java keyword",
                     spec.at());
         }
@@ -150,7 +150,7 @@ final class ModuleResolver {
     private void checkTypeName(String name, SourceLocation at) {
         if (JavaNames.isReservedType(name)) {
             diagnostics.error(
-                    "reserved-word",
+                    RuleCodes.RESERVED_WORD,
                     "type name '" + name + "' shadows a type of the language or of java.lang",
                     at);
         }
@@ -158,7 +158,8 @@ final class ModuleResolver {
 
     private void checkMemberName(String name, String what, SourceLocation at) {
         if (JavaNames.isKeyword(name)) {
-            diagnostics.error("reserved-word", what + " '" + name + "' is a Java keyword", at);
+            diagnostics.error(
+                    RuleCodes.RESERVED_WORD, what + " '" + name + "' is a Java keyword", at);
         }
     }
 
@@ -176,7 +177,7 @@ final class ModuleResolver {
         List<TypeSpec> roots = spec.aggregateRoots();
         for (TypeSpec extra : roots.subList(Math.min(1, roots.size()), roots.size())) {
             diagnostics.error(
-                    "multiple-aggregates",
+                    RuleCodes.MULTIPLE_AGGREGATES,
                     "aggregateRoot '"
                             + extra.name()
                             + "': a module has one aggregate root; move it to its own module",
@@ -209,7 +210,7 @@ final class ModuleResolver {
         for (FieldSpec field : type.fields()) {
             if (field.name().equals(identity.name())) {
                 diagnostics.error(
-                        "duplicate-member",
+                        RuleCodes.DUPLICATE_MEMBER,
                         "field '"
                                 + field.name()
                                 + "' of "
@@ -248,7 +249,7 @@ final class ModuleResolver {
                         .ifPresent(t -> checkUsage(t, Usage.SIGNATURE, false, signature.at()));
                 if (method.isStatic() && !staticAllowed) {
                     diagnostics.error(
-                            "static-not-allowed",
+                            RuleCodes.STATIC_NOT_ALLOWED,
                             "'"
                                     + method.name()
                                     + "': behaviors are instance methods; static methods belong"
@@ -281,7 +282,7 @@ final class ModuleResolver {
         } catch (InvalidSpecException exception) {
             diagnostics.error(
                     exception.code(),
-                    "field '" + field.name() + "': " + exception.getMessage(),
+                    fieldPrefix(field.name()) + exception.getMessage(),
                     field.at());
             return Optional.empty();
         }
@@ -303,7 +304,7 @@ final class ModuleResolver {
             ParsedType parsed = types.parse(text);
             if (parsed.nullable()) {
                 diagnostics.error(
-                        "type-not-allowed",
+                        RuleCodes.TYPE_NOT_ALLOWED,
                         "returns '" + text + "': return types cannot be nullable",
                         at);
             }
@@ -318,7 +319,7 @@ final class ModuleResolver {
     private void checkUsage(TypeRef type, Usage usage, boolean nullable, SourceLocation at) {
         if (usage == Usage.IDENTITY && (nullable || type instanceof TypeRef.Collection)) {
             diagnostics.error(
-                    "identity-type",
+                    RuleCodes.IDENTITY_TYPE,
                     "identity '" + type.javaName() + "' cannot be nullable or a collection",
                     at);
         }
@@ -330,26 +331,26 @@ final class ModuleResolver {
             case TypeRef.Declared(String name, DeclaredKind kind)
                     when kind == DeclaredKind.AGGREGATE_ROOT && isFieldUsage(usage) ->
                     diagnostics.error(
-                            "aggregate-reference",
+                            RuleCodes.AGGREGATE_REFERENCE,
                             "aggregate root '"
                                     + name
                                     + "' cannot be a field type; reference it by its identity",
                             at);
             case TypeRef.PageRequest() when !(usage == Usage.QUERY_FIELD && topLevel) ->
                     diagnostics.error(
-                            "type-not-allowed",
+                            RuleCodes.TYPE_NOT_ALLOWED,
                             "Pageable is only allowed as a field of a queryModel",
                             at);
             case TypeRef.PageResult(TypeRef.PageKind kind, TypeRef element) -> {
                 if (!(usage == Usage.QUERY_RETURNS && topLevel)) {
                     diagnostics.error(
-                            "type-not-allowed",
+                            RuleCodes.TYPE_NOT_ALLOWED,
                             kind.javaName() + " is only allowed as the returns of a queryModel",
                             at);
                 }
                 checkNested(element, usage, false, at);
             }
-            case TypeRef.Collection(TypeRef.CollectionKind kind, TypeRef element) ->
+            case TypeRef.Collection(var _, TypeRef element) ->
                     checkNested(element, usage, false, at);
             default -> {
                 // scalars, external types and the other declared types are allowed everywhere
@@ -365,60 +366,10 @@ final class ModuleResolver {
     }
 
     private Constraints constraints(FieldSpec field, TypeRef type) {
-        boolean isString = type instanceof TypeRef.Scalar(var s) && s == ScalarType.STRING;
-        boolean isNumeric = type instanceof TypeRef.Scalar(var s) && s.isNumeric();
-        boolean isSized = isString || type instanceof TypeRef.Collection;
-        String prefix = "field '" + field.name() + "': ";
-        if (field.notBlank() && !isString) {
-            diagnostics.error(
-                    "constraint-type", prefix + "notBlank applies to String only", field.at());
-        }
-        if (field.pattern() != null && !isString) {
-            diagnostics.error(
-                    "constraint-type", prefix + "pattern applies to String only", field.at());
-        }
-        if ((field.min() != null || field.max() != null) && !isNumeric) {
-            diagnostics.error(
-                    "constraint-type",
-                    prefix + "min and max apply to int, long and BigDecimal only",
-                    field.at());
-        }
-        if (field.hasSize() && !isSized) {
-            diagnostics.error(
-                    "constraint-type",
-                    prefix + "size applies to String, List and Set only",
-                    field.at());
-        }
-        if (field.min() != null && field.max() != null && field.min() > field.max()) {
-            diagnostics.error(
-                    "constraint-range",
-                    prefix + "min " + field.min() + " is greater than max " + field.max(),
-                    field.at());
-        }
-        if (field.sizeMin() != null
-                && field.sizeMax() != null
-                && field.sizeMin() > field.sizeMax()) {
-            diagnostics.error(
-                    "constraint-range",
-                    prefix
-                            + "size.min "
-                            + field.sizeMin()
-                            + " is greater than size.max "
-                            + field.sizeMax(),
-                    field.at());
-        }
-        if (field.pattern() != null) {
-            try {
-                Pattern.compile(field.pattern());
-            } catch (PatternSyntaxException exception) {
-                diagnostics.error(
-                        "constraint-pattern",
-                        prefix
-                                + "pattern is not a valid regular expression: "
-                                + exception.getDescription(),
-                        field.at());
-            }
-        }
+        String prefix = fieldPrefix(field.name());
+        checkConstraintTypes(field, type, prefix);
+        checkConstraintRanges(field, prefix);
+        checkPattern(field, prefix);
         return new Constraints(
                 field.notBlank(),
                 optional(field.min()),
@@ -426,6 +377,79 @@ final class ModuleResolver {
                 optional(field.sizeMin()),
                 optional(field.sizeMax()),
                 Optional.ofNullable(field.pattern()));
+    }
+
+    private static String fieldPrefix(String name) {
+        return "field '" + name + "': ";
+    }
+
+    /** Each constraint is used on a type it applies to ({@code constraint-type}). */
+    private void checkConstraintTypes(FieldSpec field, TypeRef type, String prefix) {
+        boolean isString = type.is(ScalarType.STRING);
+        boolean isNumeric = type instanceof TypeRef.Scalar(var s) && s.isNumeric();
+        boolean isSized = isString || type instanceof TypeRef.Collection;
+        if (field.notBlank() && !isString) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_TYPE,
+                    prefix + "notBlank applies to String only",
+                    field.at());
+        }
+        if (field.pattern() != null && !isString) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_TYPE,
+                    prefix + "pattern applies to String only",
+                    field.at());
+        }
+        if ((field.min() != null || field.max() != null) && !isNumeric) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_TYPE,
+                    prefix + "min and max apply to int, long and BigDecimal only",
+                    field.at());
+        }
+        if (field.hasSize() && !isSized) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_TYPE,
+                    prefix + "size applies to String, List and Set only",
+                    field.at());
+        }
+    }
+
+    /** Lower bounds are not greater than upper bounds ({@code constraint-range}). */
+    private void checkConstraintRanges(FieldSpec field, String prefix) {
+        if (field.min() != null && field.max() != null && field.min() > field.max()) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_RANGE,
+                    prefix + "min " + field.min() + " is greater than max " + field.max(),
+                    field.at());
+        }
+        if (field.sizeMin() != null
+                && field.sizeMax() != null
+                && field.sizeMin() > field.sizeMax()) {
+            diagnostics.error(
+                    RuleCodes.CONSTRAINT_RANGE,
+                    prefix
+                            + "size.min "
+                            + field.sizeMin()
+                            + " is greater than size.max "
+                            + field.sizeMax(),
+                    field.at());
+        }
+    }
+
+    /** {@code pattern} compiles as a Java regular expression ({@code constraint-pattern}). */
+    private void checkPattern(FieldSpec field, String prefix) {
+        if (field.pattern() != null) {
+            try {
+                Pattern.compile(field.pattern());
+            } catch (PatternSyntaxException exception) {
+                diagnostics.error(
+                        RuleCodes.CONSTRAINT_PATTERN,
+                        prefix
+                                + "pattern is not a valid regular expression: "
+                                + exception.getDescription(),
+                        field.at());
+            }
+        }
     }
 
     private static OptionalLong optional(Long value) {
@@ -441,7 +465,7 @@ final class ModuleResolver {
         checkTypeName(operation.name(), operation.at());
         if (operation.name().endsWith(kind.suffix())) {
             diagnostics.error(
-                    "redundant-suffix",
+                    RuleCodes.REDUNDANT_SUFFIX,
                     "'"
                             + operation.name()
                             + "' would generate "
@@ -464,9 +488,9 @@ final class ModuleResolver {
                 Optional.ofNullable(operation.crud()).map(CrudOperation::fromKeyword);
         List<String> exceptions = new ArrayList<>();
         for (String name : operation.throwsNames()) {
-            if (name.endsWith("Exception")) {
+            if (name.endsWith(OperationModel.EXCEPTION_SUFFIX)) {
                 diagnostics.error(
-                        "redundant-suffix",
+                        RuleCodes.REDUNDANT_SUFFIX,
                         "throws '"
                                 + name
                                 + "' would generate "
@@ -474,7 +498,7 @@ final class ModuleResolver {
                                 + "Exception; drop the 'Exception' suffix",
                         operation.at());
             }
-            exceptions.add(name + "Exception");
+            exceptions.add(OperationModel.exceptionClass(name));
         }
         if (crud.isPresent() && crud.get().loadsById() && aggregateRoot.isPresent()) {
             String notFound = aggregateRoot.get().notFoundException();
@@ -492,7 +516,9 @@ final class ModuleResolver {
         List<OperationSpec> operations = new ArrayList<>(spec.commands());
         operations.addAll(spec.queryModels());
         for (OperationSpec operation : operations) {
-            operation.throwsNames().forEach(name -> exceptions.add(name + "Exception"));
+            operation
+                    .throwsNames()
+                    .forEach(name -> exceptions.add(OperationModel.exceptionClass(name)));
             boolean loadsById =
                     operation.crud() != null
                             && CrudOperation.fromKeyword(operation.crud()).loadsById();
@@ -540,7 +566,8 @@ final class ModuleResolver {
                             endpoint.at()));
         }
         Map<String, Integer> errors = new LinkedHashMap<>();
-        adapter.errors().forEach(e -> errors.put(e.name() + "Exception", e.status()));
+        adapter.errors()
+                .forEach(e -> errors.put(OperationModel.exceptionClass(e.name()), e.status()));
         return new PrimaryAdapterModel(
                 adapter.name(),
                 adapter.kit(),

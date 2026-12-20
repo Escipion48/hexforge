@@ -6,6 +6,8 @@ import io.github.escipion48.hexforge.model.FieldModel;
 import io.github.escipion48.hexforge.model.ScalarType;
 import io.github.escipion48.hexforge.model.TypeRef;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalLong;
 
 /** Builds {@link FieldView}s: type text, checks and copies of a field. */
 public final class Fields {
@@ -23,46 +25,57 @@ public final class Fields {
         TypeRef type = field.type();
         boolean primitive =
                 type instanceof TypeRef.Scalar(ScalarType scalar) && scalar.isPrimitive();
-        boolean bigDecimal =
-                type instanceof TypeRef.Scalar(ScalarType scalar)
-                        && scalar == ScalarType.BIG_DECIMAL;
-        String copy = null;
-        String mutableCopy = null;
-        if (type instanceof TypeRef.Collection(var kind, var element)) {
-            copy = imports.use("java.util." + kind.javaName()) + ".copyOf";
-            mutableCopy =
-                    imports.use(
-                            kind == TypeRef.CollectionKind.LIST
-                                    ? "java.util.ArrayList"
-                                    : "java.util.LinkedHashSet");
-        }
-        boolean sized = constraints.sizeMin().isPresent() || constraints.sizeMax().isPresent();
-        String patternConstant = null;
-        String patternLiteral = null;
-        if (constraints.pattern().isPresent()) {
-            patternConstant = constant(field.name()) + "_PATTERN";
-            patternLiteral = literal(constraints.pattern().get());
-        }
-        boolean isString =
-                type instanceof TypeRef.Scalar(ScalarType scalar) && scalar == ScalarType.STRING;
+        Optional<String> pattern = constraints.pattern();
         return new FieldView(
                 field.name(),
                 imports.type(type, field.nullable()),
                 field.nullable(),
                 !field.nullable() && !primitive,
-                copy,
-                holder == Holder.CLASS ? mutableCopy : null,
+                copy(type, imports),
+                holder == Holder.CLASS ? mutableCopy(type, imports) : null,
                 constraints.notBlank(),
-                constraints.min().isPresent() ? constraints.min().getAsLong() : null,
-                constraints.max().isPresent() ? constraints.max().getAsLong() : null,
-                bigDecimal,
-                constraints.sizeMin().isPresent() ? constraints.sizeMin().getAsLong() : null,
-                constraints.sizeMax().isPresent() ? constraints.sizeMax().getAsLong() : null,
-                sized ? (isString ? "length()" : "size()") : null,
-                patternConstant,
-                patternLiteral,
+                boxed(constraints.min()),
+                boxed(constraints.max()),
+                type.is(ScalarType.BIG_DECIMAL),
+                boxed(constraints.sizeMin()),
+                boxed(constraints.sizeMax()),
+                sizeAccessor(constraints, type),
+                pattern.map(p -> constant(field.name()) + "_PATTERN").orElse(null),
+                pattern.map(Fields::literal).orElse(null),
                 field.sensitive(),
                 field.getterName());
+    }
+
+    /** {@code List.copyOf} or {@code Set.copyOf} for collections, null otherwise. */
+    private static String copy(TypeRef type, Imports imports) {
+        if (type instanceof TypeRef.Collection(var kind, var _)) {
+            return imports.use("java.util." + kind.javaName()) + ".copyOf";
+        }
+        return null;
+    }
+
+    /** {@code ArrayList} or {@code LinkedHashSet} for collections kept by classes. */
+    private static String mutableCopy(TypeRef type, Imports imports) {
+        if (type instanceof TypeRef.Collection(var kind, var _)) {
+            String mutable =
+                    kind == TypeRef.CollectionKind.LIST
+                            ? "java.util.ArrayList"
+                            : "java.util.LinkedHashSet";
+            return imports.use(mutable);
+        }
+        return null;
+    }
+
+    /** {@code length()} for strings and {@code size()} for collections with a size bound. */
+    private static String sizeAccessor(Constraints constraints, TypeRef type) {
+        if (constraints.sizeMin().isEmpty() && constraints.sizeMax().isEmpty()) {
+            return null;
+        }
+        return type.is(ScalarType.STRING) ? "length()" : "size()";
+    }
+
+    private static Long boxed(OptionalLong value) {
+        return value.isPresent() ? value.getAsLong() : null;
     }
 
     /** {@code createdAt} to {@code CREATED_AT}. */
